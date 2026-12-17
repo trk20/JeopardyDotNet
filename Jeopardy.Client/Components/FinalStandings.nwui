@@ -1,0 +1,50 @@
+<div class="final-standings">
+    <div class="winners">
+        @foreach (var placing in PodiumOrder) {
+            <div @key="placing.Team.Id" class="place place-@placing.Place @Colour(placing.Team)">
+                <span class="place-name">@placing.Team.Name</span>
+                <span class="score-screen score-small @GameViewExtensions.NegativeScoreClass(placing.Team.Score)">@GameViewExtensions.Dollars(placing.Team.Score)</span>
+                <div class="place-block"><span class="place-number">@placing.Place</span></div>
+            </div>
+        }
+    </div>
+    <ol class="ranking">
+        @foreach (var placing in Placings) {
+            <li @key="placing.Team.Id" class="ranking-row @Colour(placing.Team) @(placing.Team.Id == Highlight.Value ? "mine" : "")">
+                <span class="ranking-place">@placing.Place</span>
+                <span class="ranking-name">@placing.Team.Name</span>
+                <span class="score-screen score-small @GameViewExtensions.NegativeScoreClass(placing.Team.Score)">@GameViewExtensions.Dollars(placing.Team.Score)</span>
+            </li>
+        }
+    </ol>
+</div>
+
+@using System.Linq
+@using Jeopardy.Shared
+@using Jeopardy.Client.Views
+
+@prop GameView? Game = default;
+@prop TeamId? Highlight = default;
+
+@code {
+    private IReadOnlyList<Placing> Placings => Game.Value?.Placings() ?? [];
+
+    // Every team placed 1st to 3rd stands on the podium, ties included. The best place stands in the middle and the
+    // rest go alternately left and right of it, as on a real winners' podium: 2nd, 1st, 3rd.
+    private IReadOnlyList<Placing> PodiumOrder
+    {
+        get
+        {
+            var order = new List<Placing>();
+            foreach (var (placing, i) in Placings.Where(p => p.Place <= 3).Select((p, i) => (p, i)))
+            {
+                if (i % 2 == 1) order.Insert(0, placing);
+                else order.Add(placing);
+            }
+
+            return order;
+        }
+    }
+
+    private string Colour(TeamView team) => TeamColours.ClassOf(team.Colour);
+}

@@ -1,0 +1,240 @@
+<div class="phone @(IsOffline ? "offline" : "")">
+    <LinkBanner Status="@session.Status.Value" />
+    @if (You is not null) {
+        <header class="phone-header @(Game?.TeamColour(You?.Team) ?? "")">
+            <div class="me">
+                <span class="me-name">@(You?.Name ?? "")</span>
+                <span class="me-team">@(MyTeam?.Name ?? "No team yet")@(You?.IsLeader == true ? " · leader" : "")</span>
+            </div>
+            @if (MyTeam is not null) {
+                <span class="score-screen score-small @GameViewExtensions.NegativeScoreClass(MyTeam?.Score ?? 0)">@GameViewExtensions.Dollars(MyTeam?.Score ?? 0)<ScorePop Change="@MyScoreChange" /></span>
+            }
+        </header>
+    }
+    <main class="phone-main">
+        @switch (screen.Value) {
+            case PlayerScreen.Connecting:
+                <p class="screen-note">Connecting…</p>
+            case PlayerScreen.Join:
+                <form class="screen" @onsubmit="Join">
+                    <div class="screen-fill">
+                        <h1 class="wordmark">Jeopardy!</h1>
+                    </div>
+                    <div class="screen-foot">
+                        <input class="field" placeholder="Your name" maxlength="24" autocomplete="off" @bind="nameText" />
+                        <button class="btn btn-primary btn-big" type="submit">Join the game</button>
+                    </div>
+                </form>
+            case PlayerScreen.Teams:
+                <div class="screen">
+                    <p class="label">@TeamsHeading</p>
+                    <div class="team-list">
+                        @foreach (var team in Game?.Teams ?? []) {
+                            <button @key="team.Id" type="button" class="team-option @(Game?.TeamColour(team.Id)) @(team.Id == You?.Team ? "mine" : "")"
+                                    @onclick="() => JoinTeam(team.Id)">
+                                <span class="team-option-name">@team.Name</span>
+                                <span class="team-option-members">@MemberNames(team)</span>
+                            </button>
+                        }
+                    </div>
+                    <div class="screen-foot">
+                        @if (CanRecolour) {
+                            <div class="team-form">
+                                <p class="label">Your team's colour</p>
+                                <ColourSwatches Selected="@(MyTeam?.Colour)" Taken="@OtherTeamColours" @onchoose="ChangeTeamColour" />
+                            </div>
+                        }
+                        @if (IsLobby) {
+                            <form class="team-form" @onsubmit="CreateTeam">
+                                <p class="label">Or start a new team</p>
+                                <input class="field" placeholder="Team name" maxlength="24" autocomplete="off" @bind="teamText" />
+                                <ColourSwatches Selected="@NewTeamColour" Taken="@TeamColoursInUse" @onchoose="ChooseNewTeamColour" />
+                                <button class="btn btn-primary" type="submit" disabled="@(NewTeamColour is null)">Create team</button>
+                                <p class="form-note">@NewTeamNote</p>
+                            </form>
+                        }
+                        <p class="screen-note">@(IsLobby ? "Waiting for the host to start…" : "")</p>
+                    </div>
+                </div>
+            case PlayerScreen.Draw:
+                <FirstPickReel Game="@Game" Spin="@(Game?.Step != session.FirstStep)" />
+            case PlayerScreen.Choosing:
+                <div class="screen">
+                    <p class="screen-title">@(InControl ? "Your team picks!" : ControlTeamName + " is picking")</p>
+                    <ClueGrid Grid="@(Game?.Grid)" Selectable="@InControl" @onpick="PickClue" />
+                </div>
+            case PlayerScreen.Selected:
+                <div class="screen">
+                    <div class="selected-card">
+                        <p class="selected-category">@(Phases.Clue(Game?.Phase)?.Category ?? "")</p>
+                        <p class="selected-value">@GameViewExtensions.Dollars(Phases.Clue(Game?.Phase)?.Value ?? 0)</p>
+                    </div>
+                    <p class="screen-note">@SelectedByText</p>
+                </div>
+            case PlayerScreen.Buzzer:
+                <div class="screen">
+                    <p class="clue-meta">@(Phases.Clue(Game?.Phase)?.Category ?? "") · @GameViewExtensions.Dollars(Phases.Clue(Game?.Phase)?.Value ?? 0)</p>
+                    <p class="clue-text">@Phases.Prompt(Game?.Phase)</p>
+                    <button type="button" class="buzzer buzzer-@BuzzerClass @MyColour" @onpointerdown="Press">@BuzzerLabel</button>
+                    <p class="buzzer-status">@BuzzerStatus</p>
+                </div>
+            case PlayerScreen.DailyDoubleWager:
+                <div class="screen">
+                    <p class="clue-meta">@(Phases.Clue(Game?.Phase)?.Category ?? "")</p>
+                    <p class="badge-big burst">Daily Double</p>
+                    @if (CanWager) {
+                        <form class="screen-foot" @onsubmit="SubmitWager">
+                            <label class="label center">Wager from $0 to @GameViewExtensions.Dollars(You?.WagerLimit ?? 0)</label>
+                            <input class="field field-big" type="number" inputmode="numeric" min="0" max="@(You?.WagerLimit ?? 0)" step="1" required placeholder="$" @bind="wagerText" />
+                            <button class="btn btn-primary btn-big" type="submit">Lock in wager</button>
+                        </form>
+                    } else {
+                        <p class="screen-note">@DailyDoubleWaitText</p>
+                    }
+                </div>
+            case PlayerScreen.Clue:
+                <div class="screen">
+                    <p class="clue-meta">@(Phases.Clue(Game?.Phase)?.Category ?? "") · @ClueValue</p>
+                    <p class="clue-text">@Phases.Prompt(Game?.Phase)</p>
+                    <p class="clue-status @ClueStatusClass">@(Game is null ? "" : Phases.ClueStatus(Game))</p>
+                    @if (Game?.Phase is PhaseView.Revealed) {
+                        <p class="clue-answer"><span class="clue-answer-label">Correct response</span> @((Game?.Phase as PhaseView.Revealed)?.Answer ?? "")</p>
+                    } else if (IsAnsweringDailyDouble) {
+                        <p class="screen-note">Give your team's answer to the host.</p>
+                    }
+                </div>
+            case PlayerScreen.FinalCategory:
+                <div class="screen">
+                    <p class="badge-big">Final Jeopardy!</p>
+                    <p class="final-category">@FinalCategory</p>
+                    <p class="screen-note">Wagers open next.</p>
+                </div>
+            case PlayerScreen.FinalWager:
+                <div class="screen">
+                    <p class="badge-big">Final Jeopardy!</p>
+                    <p class="final-category">@FinalCategory</p>
+                    @if (You?.IsLeader == true) {
+                        <form class="screen-foot" @onsubmit="SubmitWager">
+                            <label class="label center">Wager from $0 to @GameViewExtensions.Dollars(You?.WagerLimit ?? 0)</label>
+                            <input class="field field-big" type="number" inputmode="numeric" min="0" max="@(You?.WagerLimit ?? 0)" step="1" required placeholder="$" @bind="wagerText" />
+                            <button class="btn btn-primary btn-big" type="submit">@(You?.Wager is null ? "Lock in wager" : "Change wager")</button>
+                        </form>
+                    }
+                    <p class="screen-note">@FinalWagerNote</p>
+                    @if (You?.IsLeader == true && You?.WagerLimit > (MyTeam?.Score ?? 0)) {
+                        <p class="form-note">Every team can wager up to @GameViewExtensions.Dollars(You?.WagerLimit ?? 0), even with a lower score.</p>
+                    }
+                </div>
+            case PlayerScreen.FinalAnswer:
+                <div class="screen">
+                    <p class="clue-meta">Final Jeopardy! · @FinalCategory</p>
+                    <p class="clue-text">@Phases.Prompt(Game?.Phase)</p>
+                    @if (You?.IsLeader == true) {
+                        <form class="screen-foot" @onsubmit="SubmitAnswer">
+                            <input class="field field-answer" placeholder="What is…?" maxlength="200" autocomplete="off" @bind="answerText" />
+                            <button class="btn btn-primary btn-big" type="submit">@(You?.Answer is null ? "Submit answer" : "Change answer")</button>
+                        </form>
+                    }
+                    <p class="screen-note">@FinalAnswerNote</p>
+                    @if (You?.Wager is not null) {
+                        <p class="screen-note">Your team's wager: @GameViewExtensions.Dollars(You?.Wager ?? 0)</p>
+                    }
+                </div>
+            case PlayerScreen.GameOver:
+                <div class="screen">
+                    <p class="splash-title @GameViewExtensions.LengthClass(Game?.WinnerLine() ?? "", 14, 30)">@(Game?.WinnerLine() ?? "")</p>
+                    <FinalStandings Game="@Game" Highlight="@(You?.Team)" />
+                </div>
+            case PlayerScreen.Results:
+                <div class="screen">
+                    <p class="final-category winner-line">Final Jeopardy!</p>
+                    <p class="label">Scores so far</p>
+                    <ol class="standings">
+                        @foreach (var placing in Placings) {
+                            <li @key="placing.Team.Id" class="standing @(Game?.TeamColour(placing.Team.Id)) @(placing.Team.Id == You?.Team ? "mine" : "")">
+                                <span class="standing-place @(placing.Place == 1 ? "first" : "")">@placing.Place</span>
+                                <span class="standing-name">@placing.Team.Name</span>
+                                <span class="score-screen score-small @GameViewExtensions.NegativeScoreClass(placing.Team.Score)">@GameViewExtensions.Dollars(placing.Team.Score)</span>
+                            </li>
+                        }
+                    </ol>
+                </div>
+        }
+    </main>
+    <NoticeToast Current="@session.Notice.Value" />
+</div>
+
+@using System.Linq
+@using Jeopardy.Shared
+@using Jeopardy.Client.Components
+@using Jeopardy.Client.Interop
+@using Jeopardy.Client.Sessions
+@using Jeopardy.Client.Views
+@inject ServerAddress Server
+
+@code {
+    private bool IsLobby => Game?.Phase is PhaseView.Lobby;
+
+    private bool CanWager => You is { IsLeader: true, WagerLimit: not null };
+
+    private string BuzzerClass => buzzer.Value.ToString().ToLowerInvariant();
+
+    private string MemberNames(TeamView team) =>
+        string.Join(", ", team.Members.Select(m => m.Id == team.Leader ? m.Name + " (leader)" : m.Name));
+
+    private string DailyDoubleWaitText =>
+        Game?.Phase is PhaseView.DailyDoubleWager dd && dd.Team == You?.Team
+            ? "Your team leader places the wager."
+            : (Game?.Phase is PhaseView.DailyDoubleWager d ? Game.TeamName(d.Team) : "") + " is wagering…";
+
+    private string MyColour => Game?.TeamColour(You?.Team) ?? "";
+
+    private string SelectedByText => Game?.Phase switch
+    {
+        PhaseView.ClueSelected { SelectedBy: { } player } when player == You?.Id => "You picked this clue for " + ControlTeamName,
+        PhaseView.ClueSelected { SelectedBy: { } player } => Game.PlayerName(player) + " picked this clue for " + ControlTeamName,
+        PhaseView.ClueSelected => "The host picked this clue for " + ControlTeamName,
+        _ => "",
+    };
+
+    private string TeamsHeading =>
+        !IsLobby ? "The game has started. Pick a team to play"
+        : MyTeam is null ? "Join a team"
+        : Game?.Teams.Count > 1 ? "Your team. Tap another to switch"
+        : "Your team";
+
+    private string ClueStatusClass => Game?.Phase switch
+    {
+        PhaseView.Revealed { CorrectTeam: not null } => "correct",
+        PhaseView.Revealed => "wrong",
+        _ => "",
+    };
+
+    private bool IsAnsweringDailyDouble => Game?.Phase is PhaseView.DailyDoubleAnswering dd && dd.Team == You?.Team;
+
+    private string ClueValue => Phases.ClueValue(Game?.Phase);
+
+    private string FinalWagerNote => You switch
+    {
+        { Wager: { } wager } => "Your team's wager: " + GameViewExtensions.Dollars(wager),
+        { IsLeader: true } => "Only your team and the host see the wager.",
+        _ => "Your team leader places the wager.",
+    };
+
+    private string FinalAnswerNote => You switch
+    {
+        { Answer: { } answer } => "Your team's answer: " + answer,
+        { IsLeader: true } => "Only your team and the host see the answer until it's revealed.",
+        _ => "Your team leader submits the answer.",
+    };
+
+    private string FinalCategory => Game?.Phase switch
+    {
+        PhaseView.FinalCategory p => p.Category,
+        PhaseView.FinalWagering p => p.Category,
+        PhaseView.FinalClue p => p.Category,
+        _ => "",
+    };
+
+    private IReadOnlyList<Placing> Placings => Game?.Placings() ?? [];
+}

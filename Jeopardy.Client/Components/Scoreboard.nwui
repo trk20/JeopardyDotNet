@@ -1,0 +1,53 @@
+<div class="stage">
+    @foreach (var team in Game.Value?.Teams ?? []) {
+        <div @key="team.Id" class="podium @Colour(team) @State(team)">
+            <span class="podium-note">@Note(team)</span>
+            <div class="podium-ledge"></div>
+            <div class="podium-front">
+                <span class="score-screen @GameViewExtensions.NegativeScoreClass(team.Score)">@GameViewExtensions.Dollars(team.Score)<ScorePop Change="@Changes.Value.GetValueOrDefault(team.Id)" /></span>
+                <span class="podium-name">@team.Name</span>
+                <span class="podium-lamp"></span>
+            </div>
+            <div class="podium-base"></div>
+        </div>
+    }
+</div>
+
+@using System.Linq
+@using Jeopardy.Shared
+@using Jeopardy.Client.Views
+
+@prop GameView? Game = default;
+@prop IReadOnlyDictionary<TeamId, ScoreChange> Changes = new Dictionary<TeamId, ScoreChange>();
+
+@code {
+    private string Colour(TeamView team) => TeamColours.ClassOf(team.Colour);
+
+    private string State(TeamView team)
+    {
+        var game = Game.Value;
+        if (game is null) return "";
+        if (game.Phase is PhaseView.Answering a && a.Team == team.Id) return "answering";
+        if (game.Phase is PhaseView.DailyDoubleWager d && d.Team == team.Id) return "answering";
+        if (game.Phase is PhaseView.DailyDoubleAnswering dd && dd.Team == team.Id) return "answering";
+        if (game.Phase is PhaseView.GameOver) return team.Score == game.Teams.Max(t => t.Score) ? "winner" : "";
+        if (Phases.LockedOut(game.Phase).Contains(team.Id)) return "locked";
+        return game.Control == team.Id && game.Phase is PhaseView.Board or PhaseView.ClueSelected
+            ? "control"
+            : "";
+    }
+
+    private string Note(TeamView team)
+    {
+        var phase = Game.Value?.Phase;
+        return phase switch
+        {
+            PhaseView.FinalWagering p when p.Submitted.Contains(team.Id) => "Wager in",
+            PhaseView.FinalClue p when p.Submitted.Contains(team.Id) => "Answer in",
+            PhaseView.Answering a when a.Team == team.Id => "Buzzed in",
+            PhaseView.BuzzersOpen or PhaseView.Answering when Phases.LockedOut(phase).Contains(team.Id) => "Locked out",
+            PhaseView.Board or PhaseView.ClueSelected when Game.Value?.Control == team.Id => "Picking",
+            _ => "",
+        };
+    }
+}

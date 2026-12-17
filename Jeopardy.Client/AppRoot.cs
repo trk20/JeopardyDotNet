@@ -5,43 +5,22 @@ using static NetWasm.UI.Html;
 
 namespace Jeopardy.Client;
 
-/// <summary>The layout: header with navigation, routes and footer.</summary>
+/// <summary>Routes to the three views: a player's phone, the public board and the host's controls.</summary>
 public sealed class AppRoot : Component
 {
     protected override Node Build() =>
         Div(
-            Class("shell"),
-            Header(
-                Class("site-header"),
-                Div(
-                    Class("container header-inner"),
-                    Link("/", Class("brand"), Span(Class("brand-mark"), "N"), Span("Jeopardy")),
-                    Nav(
-                        Class("site-nav"),
-                        Attr("aria-label", "Main"),
-                        NavLink("/", "active", "Home"),
-                        NavLink("/counter", "active", "Counter"),
-                        NavLink("/weather", "active", "Weather")))),
-            Main(
-                Class("site-main"),
-                Routes(
-                    NotFound,
-                    Route("/", () => new HomePage().Render()),
-                    Route("/counter", () => new CounterPage().Render()),
-                    Route("/weather", () => new WeatherPage().Render()))),
-            Footer(
-                Class("site-footer"),
-                Div(
-                    Class("container footer-inner"),
-                    P("A NetWasm.UI client hosted by ASP.NET Core on the same origin."),
-                    P(
-                        Class("footer-links"),
-                        A(Href("https://github.com/matengo/NetWasm.UI"), "NetWasm.UI")))));
+            Class("app"),
+            Routes(
+                NotFound,
+                Route("/", () => new PlayerPage().Render()),
+                Route("/board", () => new BoardPage().Render()),
+                Route("/host", () => new HostPage().Render())));
 
     private static Node NotFound() =>
         Section(
-            Class("container page not-found"),
-            H1("404"),
-            P("Nothing lives at ", Code(Text(() => Router.Current!.PathName)), "."),
-            Link("/", Class("btn btn-primary"), "Back home"));
+            Class("not-found"),
+            H1("Nothing here"),
+            P("Players join at ", Link("/", "the home page"), ". The TV shows ", Link("/board", "/board"),
+                " and the host runs the game from ", Link("/host", "/host"), "."));
 }

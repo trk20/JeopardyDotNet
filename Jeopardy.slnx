@@ -5,4 +5,5 @@
     <BuildDependency Project="Jeopardy.Client/Jeopardy.Client.csproj" />
   </Project>
   <Project Path="Jeopardy.Shared/Jeopardy.Shared.csproj" />
+  <Project Path="Jeopardy.Tests/Jeopardy.Tests.csproj" />
 </Solution>

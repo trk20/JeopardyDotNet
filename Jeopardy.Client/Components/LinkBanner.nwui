@@ -1,0 +1,9 @@
+<div class="link-banner-host">
+    @if (Status.Value is LinkStatus.Reconnecting) {
+        <div class="link-banner">Reconnecting…</div>
+    }
+</div>
+
+@using Jeopardy.Client.Interop
+
+@prop LinkStatus Status = LinkStatus.Open;

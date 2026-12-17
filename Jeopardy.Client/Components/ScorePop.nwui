@@ -1,0 +1,23 @@
+<span class="score-pop-host">
+    @foreach (var change in Shown) {
+        <span @key="change.Number" class="score-pop @(change.Delta < 0 ? "down" : "up")" style="--since: @MillisecondsSince(change)">
+            <span class="score-pop-amount">@GameViewExtensions.SignedDollars(change.Delta)</span>
+        </span>
+    }
+</span>
+
+@using System
+@using Jeopardy.Client.Views
+
+@prop ScoreChange? Change = default;
+
+@code {
+    // Matches the longest animation in app.css.
+    private const int ShowForMs = 2600;
+
+    // The podiums and rows around a pop are rebuilt by later snapshots, so a rebuilt pop starts its animation as far in
+    // as the time since the change, and a finished one isn't shown again.
+    private IReadOnlyList<ScoreChange> Shown => Change.Value is { } change && MillisecondsSince(change) < ShowForMs ? [change] : [];
+
+    private static long MillisecondsSince(ScoreChange change) => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - change.At;
+}

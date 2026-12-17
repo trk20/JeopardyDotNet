@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" Version="1.92.1" />
+    <PackageReference Include="Shouldly" Version="5.0.0-preview.2" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Jeopardy.Server\Jeopardy.Server.csproj" />
+  </ItemGroup>
+  <!-- The server's MapNetWasmUI needs the published client next to the running assembly, which here is the test's. -->
+  <Target Name="CopyPublishedClient" AfterTargets="Build">
+    <ItemGroup>
+      <PublishedClientFile Include="..\Jeopardy.Server\bin\$(Configuration)\net11.0\client\**" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PublishedClientFile)" DestinationFolder="$(OutDir)client\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

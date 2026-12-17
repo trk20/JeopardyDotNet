@@ -1,0 +1,39 @@
+<div class="grid @(Selectable.Value ? "selectable" : "")" style="--columns: @Columns; --rows: @Rows">
+    @foreach (var header in Headers) {
+        <div @key="header.Column" class="grid-category" style="--c: @header.Column">@header.Name</div>
+    }
+    @foreach (var cell in Cells) {
+        <button @key="cell.Ref" type="button" class="grid-cell @CellState(cell)"
+                style="--c: @cell.Ref.Category; --r: @cell.Ref.Row"
+                disabled="@(!CanPick(cell))" @onclick="() => OnPick?.Invoke(cell.Ref)">@(cell.Used && !IsSelected(cell) ? "" : GameViewExtensions.Dollars(cell.Value))</button>
+    }
+</div>
+
+@using System
+@using System.Linq
+@using Jeopardy.Shared
+@using Jeopardy.Client.Views
+
+@prop BoardGrid? Grid = default;
+@prop ClueRef? Selected = default;
+@prop bool Selectable = false;
+@event Action<ClueRef> Pick;
+
+@code {
+    private sealed record Header(int Column, string Name);
+
+    private int Columns => Grid.Value?.Categories.Count ?? 0;
+
+    private int Rows => Grid.Value?.Categories.Max(c => c.Cells.Count) ?? 0;
+
+    private IReadOnlyList<Header> Headers => Grid.Value?.Categories.Select((c, i) => new Header(i, c.Name)).ToList() ?? [];
+
+    private IReadOnlyList<CellView> Cells => Grid.Value?.Categories.SelectMany(c => c.Cells).ToList() ?? [];
+
+    private bool IsSelected(CellView cell) => Selected.Value == cell.Ref;
+
+    private bool CanPick(CellView cell) => Selectable.Value && !cell.Used;
+
+    private string CellState(CellView cell) =>
+        IsSelected(cell) ? "selected" : cell.Used ? "used" : Selectable.Value ? "pickable" : "";
+}

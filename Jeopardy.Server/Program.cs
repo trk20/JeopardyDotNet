@@ -1,4 +1,6 @@
-using Jeopardy.Shared;
+using Jeopardy.Server.Boards;
+using Jeopardy.Server.Game;
+using Jeopardy.Server.Hosting;
 using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -7,32 +9,40 @@ builder.Services.AddResponseCompression(o =>
     o.EnableForHttps = true;
     o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["text/javascript", "application/wasm"]);
 });
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton(Random.Shared);
+builder.Services.AddSingleton<IReadOnlyList<BoardDefinition>>(BoardCatalog.All);
+builder.Services.AddSingleton<GameActor>();
+builder.Services.AddHostedService(services => services.GetRequiredService<GameActor>());
 
 var app = builder.Build();
 
 app.UseResponseCompression();
 
+// Short keep-alives so that a phone that went to sleep shows as disconnected soon after. This comes before the dev
+// server, which adds WebSockets with the default options, because the first to run applies its options.
+app.UseWebSockets(new WebSocketOptions
+{
+    KeepAliveInterval = TimeSpan.FromSeconds(10),
+    KeepAliveTimeout = TimeSpan.FromSeconds(10),
+});
+
 if (app.Environment.IsDevelopment())
 {
     // Live reload: a change in the client rebuilds it and reloads the browser, keeping signal and form state.
     app.UseNetWasmUIDevServer();
+
+    // Fresh game for the drive tool's scenarios, without restarting the server.
+    app.MapPost("/dev/reset", (GameActor actor) => actor.Post(new ActorMessage.Reset()));
 }
 
-string[] summaries = ["Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"];
+app.MapGameSocket();
+app.MapJoinCode();
 
-app.MapGet("/api/weatherforecast", () => Enumerable.Range(1, 5).Select(i => new WeatherForecast
-{
-    Date = DateTime.UtcNow.Date.AddDays(i),
-    TemperatureC = Random.Shared.Next(-20, 55),
-    Summary = summaries[Random.Shared.Next(summaries.Length)],
-}).ToArray());
-
-// Unknown API paths are 404s, not client routes.
-app.MapFallback("/api/{**path}", () => Results.NotFound());
-
-// The NetWasm.UI client (NetWasmUIClientProject in Jeopardy.Server.csproj): its files, and a page for every other path.
-// The client prerenders its routes (see Jeopardy.Client.csproj), so /counter gets counter.html and shows content before
-// the Wasm has loaded; other routes get the bare shell.html and render in the browser.
+// The NetWasm.UI client (NetWasmUIClientProject in Jeopardy.Server.csproj): its files, and index.html for every other path.
+app.UsePrecompressedClientFiles();
 app.MapNetWasmUI();
 
 app.Run();
+
+public partial class Program;

@@ -1,0 +1,28 @@
+<div class="toast-host">
+    @if (visible.Value) animate-exit {
+        <div class="toast" role="alert">@Message</div>
+    }
+</div>
+
+@using Jeopardy.Client.Sessions
+@using Jeopardy.Client.Views
+
+@prop Notice? Current = default;
+
+@code {
+    private const int ShowForMs = 3000;
+
+    private readonly Signal<bool> visible = new(false);
+
+    private string Message => Current.Value is { } notice ? Rejections.Describe(notice.Reason) : "";
+
+    partial void OnInit()
+    {
+        new Effect(() =>
+        {
+            if (Current.Value is null) return;
+            visible.Value = true;
+            After(ShowForMs, () => visible.Value = false);
+        });
+    }
+}

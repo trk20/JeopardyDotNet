@@ -1,0 +1,36 @@
+namespace Jeopardy.Shared;
+
+/// <summary>Reason the server refused a command. The game is left as it was.</summary>
+public enum Rejection
+{
+    WrongPhase,
+    NotJoined,
+    AlreadyJoined,
+    HostTaken,
+    NameRequired,
+    NameTaken,
+    TeamNameTaken,
+    TeamColourTaken,
+    TeamsLocked,
+    AlreadyOnTeam,
+    NotOnTeam,
+    UnknownPlayer,
+    UnknownTeam,
+    UnknownBoard,
+    UnknownClue,
+    ClueUsed,
+    NoTeams,
+    NotInControl,
+    NotLeader,
+    TeamLockedOut,
+    TooEarly,
+    WagerOutOfRange,
+    NameTooLong,
+    AnswerTooLong,
+    AnswerRequired,
+    UnknownColour,
+    ScoreOutOfRange,
+    OnlyTeamMember,
+    PlayerInPlay,
+    TeamInPlay,
+}

@@ -19,19 +19,12 @@
     <ProjectReference Include="..\Jeopardy.Shared\Jeopardy.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <NetWasmJavaScriptModule Include="Interop\browser.mjs" Module="jeopardy.browser" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- index.html, app.mjs and the styles, at the root of the published app. -->
     <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
-
-  <!-- Publish-time prerendering: each route is rendered into its own page (index.html, counter.html, weather.html),
-       which the server returns for that path, so content shows before the Wasm has loaded. Other paths get the bare
-       shell.html and render once the Wasm has loaded. -->
-  <PropertyGroup>
-    <NetWasmUIPrerender>true</NetWasmUIPrerender>
-    <NetWasmUIPrerenderShell>shell.html</NetWasmUIPrerenderShell>
-    <NetWasmUIPrerenderExport>prerender</NetWasmUIPrerenderExport>
-  </PropertyGroup>
-  <ItemGroup>
-    <NetWasmUIPrerenderRoute Include="/counter;/weather" />
-  </ItemGroup>
+  <!-- No prerendering: every page opens a WebSocket and reads localStorage, which the Node prerenderer doesn't have,
+       and a page shows nothing useful until the first snapshot arrives anyway. -->
 </Project>

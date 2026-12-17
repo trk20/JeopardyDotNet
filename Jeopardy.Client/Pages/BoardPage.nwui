@@ -1,0 +1,187 @@
+<div class="tv">
+    <LinkBanner Status="@session.Status.Value" />
+    <main class="tv-main">
+        @switch (screen.Value) {
+            case TvScreen.Connecting:
+                <p class="tv-message muted">Connecting…</p>
+            case TvScreen.Lobby:
+                <div class="tv-lobby">
+                    <h1 class="wordmark">Jeopardy!</h1>
+                    <div class="tv-join">
+                        <img class="join-code" src="/join-code.svg" alt="QR code that opens the game on a phone" />
+                        <div class="tv-join-text">
+                            <p class="join-call">Scan to join!</p>
+                            <p class="label">Or go to</p>
+                            <p class="join-url">@JoinAddress</p>
+                            <p class="label muted">Board: @(Game?.BoardTitle ?? "")</p>
+                        </div>
+                    </div>
+                    <div class="tv-teams">
+                        @foreach (var team in Game?.Teams ?? []) {
+                            <div @key="team.Id" class="tv-team @(Game?.TeamColour(team.Id))">
+                                <h3 class="tv-team-name">@team.Name</h3>
+                                <p class="tv-team-members">@MemberNames(team)</p>
+                            </div>
+                        }
+                    </div>
+                    <p class="tv-unassigned">@Unassigned</p>
+                </div>
+            case TvScreen.Draw:
+                <FirstPickReel Game="@Game" Spin="@(Game?.Step != session.FirstStep)" />
+            case TvScreen.Board:
+                <div class="tv-board">
+                    <ClueGrid Grid="@(Game?.Grid)" Selected="@(Phases.Clue(Game?.Phase)?.Ref)" />
+                    <div class="tv-board-overlay">
+                        @if (Game?.Phase is PhaseView.ClueSelected) {
+                            <div class="selected-card tv-selected">
+                                <p class="selected-category">@(Phases.Clue(Game?.Phase)?.Category ?? "")</p>
+                                <p class="selected-value">@GameViewExtensions.Dollars(Phases.Clue(Game?.Phase)?.Value ?? 0)</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+            case TvScreen.DailyDouble:
+                <div class="tv-splash dd">
+                    <p class="splash-title">Daily Double</p>
+                    <p class="splash-sub">@(Phases.Clue(Game?.Phase)?.Category ?? "")</p>
+                    <p class="splash-note">@DailyDoubleTeam is wagering…</p>
+                </div>
+            case TvScreen.Clue:
+                <div class="tv-clue">
+                    <p class="tv-clue-meta">@(Phases.Clue(Game?.Phase)?.Category ?? "") · @ClueValue</p>
+                    <p class="tv-clue-text">@Phases.Prompt(Game?.Phase)</p>
+                    <p class="tv-clue-status @ClueStatusClass">@(Game is null ? "" : Phases.ClueStatus(Game))</p>
+                    @if (Game?.Phase is PhaseView.Revealed) {
+                        <p class="clue-answer"><span class="clue-answer-label">Correct response</span> @((Game?.Phase as PhaseView.Revealed)?.Answer ?? "")</p>
+                    }
+                </div>
+            case TvScreen.FinalCategory:
+                <div class="tv-splash">
+                    <p class="splash-kicker">Final Jeopardy!</p>
+                    <p class="final-category">@FinalCategory</p>
+                </div>
+            case TvScreen.FinalClue:
+                <div class="tv-clue">
+                    <p class="tv-clue-meta">Final Jeopardy! · @FinalCategory</p>
+                    <p class="tv-clue-text">@Phases.Prompt(Game?.Phase)</p>
+                </div>
+            case TvScreen.FinalJudging:
+                <div class="tv-final">
+                    <p class="tv-clue-meta">Final Jeopardy!</p>
+                    <p class="tv-final-prompt">@Phases.Prompt(Game?.Phase)</p>
+                    <div class="tv-response @(Game?.TeamColour(CurrentResponse?.Team))">
+                        <p class="tv-response-team">@(Game?.TeamName(CurrentResponse?.Team) ?? "")</p>
+                        <p class="tv-response-answer @GameViewExtensions.LengthClass(ResponseText(CurrentResponse?.Answer), 24, 70)">@ResponseText(CurrentResponse?.Answer)</p>
+                    </div>
+                    <ul class="tv-judged">
+                        @foreach (var result in JudgedResponses) {
+                            <li @key="result.Team" class="tv-judged-row @(Game?.TeamColour(result.Team)) @(result.Correct ? "correct" : "wrong")">
+                                <span class="tv-judged-team">@(Game?.TeamName(result.Team) ?? "")</span>
+                                <span class="tv-judged-answer">@ResponseText(result.Answer)</span>
+                                <span class="tv-judged-wager">@WagerChange(result)</span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            case TvScreen.GameOver:
+                <div class="tv-gameover">
+                    <p class="splash-title @GameViewExtensions.LengthClass(WinnerLine, 22, 44)">@WinnerLine</p>
+                    <FinalStandings Game="@Game" />
+                </div>
+        }
+    </main>
+    @if (ShowScores) {
+        <footer class="tv-footer">
+            <Scoreboard Game="@Game" Changes="@session.ScoreChanges.Value" />
+        </footer>
+    }
+</div>
+
+@using System.Linq
+@using Jeopardy.Shared
+@using Jeopardy.Client.Components
+@using Jeopardy.Client.Sessions
+@using Jeopardy.Client.Views
+@inject ServerAddress Server
+
+@code {
+    private enum TvScreen
+    {
+        Connecting,
+        Lobby,
+        Draw,
+        Board,
+        DailyDouble,
+        Clue,
+        FinalCategory,
+        FinalClue,
+        FinalJudging,
+        GameOver,
+    }
+
+    private BoardSession session = null!;
+    private Computed<TvScreen> screen = null!;
+
+    partial void OnInit()
+    {
+        session = new BoardSession(Server);
+        OnCleanup(session.Dispose);
+        screen = new Computed<TvScreen>(() => ScreenFor(session.Snapshot.Value?.Game.Phase));
+    }
+
+    private GameView? Game => session.Snapshot.Value?.Game;
+
+    private bool ShowScores => screen.Value is not (TvScreen.Connecting or TvScreen.Lobby or TvScreen.GameOver);
+
+    private static TvScreen ScreenFor(PhaseView? phase) => phase switch
+    {
+        null => TvScreen.Connecting,
+        PhaseView.Lobby => TvScreen.Lobby,
+        PhaseView.FirstPickDraw => TvScreen.Draw,
+        PhaseView.Board or PhaseView.ClueSelected => TvScreen.Board,
+        PhaseView.DailyDoubleWager => TvScreen.DailyDouble,
+        PhaseView.FinalCategory or PhaseView.FinalWagering => TvScreen.FinalCategory,
+        PhaseView.FinalClue => TvScreen.FinalClue,
+        PhaseView.FinalJudging => TvScreen.FinalJudging,
+        PhaseView.GameOver => TvScreen.GameOver,
+        _ => TvScreen.Clue,
+    };
+
+    private string JoinAddress => Server.Origin.Replace("https://", "").Replace("http://", "");
+
+    private string MemberNames(TeamView team) => string.Join(" · ", team.Members.Select(m => m.Name));
+
+    private string Unassigned =>
+        Game is { Unassigned.Count: > 0 } game ? "Not on a team yet: " + string.Join(", ", game.Unassigned.Select(p => p.Name)) : "";
+
+    private string DailyDoubleTeam => Game?.Phase is PhaseView.DailyDoubleWager dd ? Game.TeamName(dd.Team) : "";
+
+    private string ClueValue => Phases.ClueValue(Game?.Phase);
+
+    private string ClueStatusClass => Game?.Phase switch
+    {
+        PhaseView.BuzzersOpen => "open",
+        PhaseView.Revealed { CorrectTeam: not null } => "correct",
+        PhaseView.Revealed => "wrong",
+        _ => "",
+    };
+
+    private string FinalCategory => Game?.Phase switch
+    {
+        PhaseView.FinalCategory p => p.Category,
+        PhaseView.FinalWagering p => p.Category,
+        PhaseView.FinalClue p => p.Category,
+        _ => "",
+    };
+
+    private FinalResponseView? CurrentResponse => (Game?.Phase as PhaseView.FinalJudging)?.Current;
+
+    private IReadOnlyList<FinalResultView> JudgedResponses => (Game?.Phase as PhaseView.FinalJudging)?.Judged ?? [];
+
+    private static string WagerChange(FinalResultView result) =>
+        GameViewExtensions.SignedDollars(result.Correct ? result.Wager : -result.Wager);
+
+    private static string ResponseText(string? answer) => string.IsNullOrWhiteSpace(answer) ? "(no answer)" : answer!;
+
+    private string WinnerLine => Game is null ? "" : Game.WinnerLine();
+}

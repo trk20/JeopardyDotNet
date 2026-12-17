@@ -3,3 +3,6 @@ obj/
 publish/
 *.user
 .vs/
+node_modules/
+.drive/
+TestResults/
