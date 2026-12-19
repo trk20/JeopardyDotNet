@@ -56,7 +56,7 @@ public class ClueRulesTests
 
         game.Team(Blue).Score.ShouldBe(100);
         game.Control.ShouldBe(Blue);
-        game.Phase.ShouldBeOfType<Phase.Revealed>().CorrectTeam.ShouldBe(Blue);
+        game.Phase.ShouldBeOfType<Phase.Revealed>().Correct.ShouldBe(new Answerer(Blue, P4));
     }
 
     [Test]
@@ -68,7 +68,7 @@ public class ClueRulesTests
             new Command.Buzz(P1, T0.AddSeconds(1)),
             new Command.Judge(Correct: false));
 
-        game.Phase.ShouldBeOfType<Phase.Revealed>().CorrectTeam.ShouldBeNull();
+        game.Phase.ShouldBeOfType<Phase.Revealed>().Correct.ShouldBeNull();
         game.Control.ShouldBe(Red);
     }
 

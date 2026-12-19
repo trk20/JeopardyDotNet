@@ -37,7 +37,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapGameSocket();
-app.MapJoinCode();
+app.MapJoinEndpoints();
 
 // The NetWasm.UI client (NetWasmUIClientProject in Jeopardy.Server.csproj): its files, and index.html for every other path.
 app.UsePrecompressedClientFiles();

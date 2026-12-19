@@ -187,7 +187,7 @@ public static class GameRules
         Phase.Answering p => p.Team == team,
         Phase.DailyDoubleWager p => p.Team == team,
         Phase.DailyDoubleAnswering p => p.Team == team,
-        Phase.Revealed p => p.CorrectTeam == team || p.DailyDouble?.Team == team,
+        Phase.Revealed p => p.Correct?.Team == team || p.DailyDouble?.Team == team,
         Phase.FinalJudging p => p.Pending.Exists(e => e.Team == team) || p.Judged.Exists(r => r.Entry.Team == team),
         Phase.GameOver p => p.Results.Exists(r => r.Entry.Team == team),
         _ => false,
@@ -263,7 +263,7 @@ public static class GameRules
 
     private static Result<GameState, Rejection> CloseBuzzers(GameState game) => game.Phase switch
     {
-        Phase.BuzzersOpen p => game with { Phase = new Phase.Revealed(p.Clue, CorrectTeam: null) },
+        Phase.BuzzersOpen p => game with { Phase = new Phase.Revealed(p.Clue, Correct: null) },
         _ => Rejection.WrongPhase,
     };
 
@@ -306,14 +306,14 @@ public static class GameRules
             return game.WithTeam(team with { Score = team.Score + value }) with
             {
                 Control = team.Id,
-                Phase = new Phase.Revealed(p.Clue, team.Id),
+                Phase = new Phase.Revealed(p.Clue, new Answerer(team.Id, p.Player)),
             };
         }
 
         var penalised = game.WithTeam(team with { Score = team.Score - (int)Math.Round(value * WrongAnswerPenalty) });
         var lockedOut = p.LockedOut.Add(team.Id);
         Phase next = penalised.Teams.TrueForAll(t => lockedOut.Contains(t.Id))
-            ? new Phase.Revealed(p.Clue, CorrectTeam: null)
+            ? new Phase.Revealed(p.Clue, Correct: null)
             : new Phase.BuzzersOpen(p.Clue, lockedOut);
         return penalised with { Phase = next };
     }
@@ -324,7 +324,7 @@ public static class GameRules
         var score = correct ? team.Score + p.Wager : team.Score - p.Wager;
         return game.WithTeam(team with { Score = score }) with
         {
-            Phase = new Phase.Revealed(p.Clue, correct ? team.Id : null, new TeamWager(team.Id, p.Wager)),
+            Phase = new Phase.Revealed(p.Clue, correct ? new Answerer(team.Id, Player: null) : null, new TeamWager(team.Id, p.Wager)),
         };
     }
 

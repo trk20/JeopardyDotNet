@@ -26,8 +26,10 @@
     --surface-sunk: #04082c;
     --bezel: #2a3aa8;
     --bezel-dark: #01031a;
-    --tile: linear-gradient(180deg, #060ce9 0%, #050bc4 55%, #04088a 100%);
-    --tile-frame: inset 0 0 0 2px #020452, inset 0 0 18px #00002a99;
+    --tile: linear-gradient(180deg, #070fe4, #050bcc);
+    --tile-frame: inset 0 0 0 2px #020452;
+    --tile-button: linear-gradient(180deg, #1820ff 0%, #060ce9 45%, #0409a8 100%);
+    --tile-button-frame: inset 0 0 0 2px #020452, inset 0 3px 0 #ffffff40, inset 0 -4px 0 #00002acc;
     --tile-used: #03065c;
     --gold: #ffcc33;
     --gold-deep: #f0b400;
@@ -228,7 +230,7 @@ body:has(#app > *) .boot { display: none; }
 }
 .grid-cell:disabled { cursor: default; }
 .grid-cell.used { background: var(--tile-used); box-shadow: inset 0 0 0 2px #020452; }
-.grid-cell.pickable { cursor: pointer; }
+.grid-cell.pickable { cursor: pointer; background: var(--tile-button); box-shadow: var(--tile-button-frame); }
 .grid-cell.pickable:hover { filter: brightness(1.25); }
 .grid-cell.selected, .grid-cell.pickable:active { background: var(--gold); color: #1a1200; text-shadow: none; box-shadow: inset 0 0 0 2px #a87a00; }
 .tv-board .grid-cell.selected { animation: cell-flash .3s steps(1) 5; }
@@ -313,9 +315,11 @@ body:has(#app > *) .boot { display: none; }
 }
 .screen > .clue-text { font-size: clamp(1.05rem, 3dvh, 1.7rem); overflow-wrap: anywhere; }
 .clue-status { text-align: center; font-family: var(--display); text-transform: uppercase; letter-spacing: .05em; font-size: 1.4rem; color: var(--gold); }
-.clue-status:empty { display: none; }
 .clue-status.correct { color: #4be08a; }
 .clue-status.wrong { color: var(--negative-text); }
+.clue-status.neutral { color: var(--muted); }
+.clue-status .player-name, .tv-clue-status .player-name { color: var(--text); }
+.clue-status .team-name, .tv-clue-status .team-name { color: var(--team); }
 .clue-answer {
     align-self: center; max-width: 100%; text-align: center; font-weight: 800; font-size: 1.3rem; color: var(--gold);
     background: var(--surface-sunk); box-shadow: inset 0 0 0 1px var(--bezel-dark); padding: 8px 14px; overflow-wrap: anywhere;
@@ -437,17 +441,17 @@ body:has(#app > *) .boot { display: none; }
 .team-option-members { color: var(--muted); font-size: .9rem; }
 
 /* On a phone the board reads by category: a category heading over a row of its values. */
-.phone .grid {
+.phone .grid, .host-board .grid {
     flex: 1;
     grid-template-columns: repeat(var(--rows), minmax(0, 1fr));
     grid-template-rows: repeat(var(--columns), auto minmax(44px, 1fr));
 }
-.phone .grid-category {
+.phone .grid-category, .host-board .grid-category {
     grid-column: 1 / -1; grid-row: calc(var(--c) * 2 + 1); margin: 0;
     place-items: center start; padding: 5px 10px; font-size: .95rem; text-align: left;
     background: #03066a; box-shadow: inset 0 0 0 1px #020452;
 }
-.phone .grid-category:not(:first-child) { margin-top: 4px; }
+.phone .grid-category:not(:first-child), .host-board .grid-category:not(:first-child) { margin-top: 4px; }
 .phone .reel { --item-h: 110px; gap: 28px; }
 .phone .reel-window { width: 100%; }
 .phone .reel-item { font-size: 3.4rem; }
@@ -455,7 +459,7 @@ body:has(#app > *) .boot { display: none; }
 .phone .reel-reveal-team { font-size: min(7rem, 17vw, 18dvh); }
 .phone .reel-reveal-line { font-size: 3rem; }
 .phone .grid:not(.selectable) { filter: saturate(.45) brightness(.55); }
-.phone .grid-cell { grid-column: calc(var(--r) + 1); grid-row: calc(var(--c) * 2 + 2); font-size: 1.3rem; }
+.phone .grid-cell, .host-board .grid-cell { grid-column: calc(var(--r) + 1); grid-row: calc(var(--c) * 2 + 2); font-size: 1.3rem; }
 
 .buzzer {
     flex: none; align-self: center; width: min(64vw, 280px, 30dvh); aspect-ratio: 1; border-radius: 50%; padding: 12px;
@@ -668,9 +672,6 @@ body:has(#app > *) .boot { display: none; }
 .host-answer-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .14em; color: var(--muted); margin-right: 8px; }
 
 .host-board { flex: 1; }
-.host-board .grid { flex: 1; min-height: 280px; }
-.host-board .grid-category { font-size: .72rem; padding: 6px 2px; letter-spacing: 0; hyphens: auto; }
-
 .host-teams { display: flex; flex-direction: column; gap: 10px; }
 .host-team { padding: 10px 10px 10px 18px; }
 /* A long name that doesn't fit beside the score controls takes its own line above them. */

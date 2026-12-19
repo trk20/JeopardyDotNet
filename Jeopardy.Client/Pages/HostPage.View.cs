@@ -51,7 +51,7 @@ public sealed partial class HostPage : Component
             Switch(() => Refused ? HostView.Refused : Game is null ? HostView.Connecting : HostView.Game, shown => shown switch
             {
                 HostView.Refused => P(Class("host-message"),
-                    "Someone else is hosting this game. Reload this page to take over once their browser is closed."),
+                    "Someone else is hosting this game."),
                 HostView.Connecting => P(Class("host-message muted"), "Connecting…"),
                 _ => GameLayout(),
             }),
@@ -164,7 +164,7 @@ public sealed partial class HostPage : Component
             Div(Class("host-team-head"),
                 Span(Class("host-team-name"), Text(() => team().Name)),
                 Span(Class("host-score"),
-                    AdjustButton("Subtract", "−", () => Adjust(team().Id, -1)),
+                    AdjustButton("Subtract", "-", () => Adjust(team().Id, -1)),
                     ScoreScreen(() => team().Score, "score-small", () => session.ScoreChanges.Value.GetValueOrDefault(team().Id)),
                     AdjustButton("Add", "+", () => Adjust(team().Id, 1)))),
             Ul(Class("host-members"), EachInPlace(() => team().Members, m => m.Id, member => MemberRow(member, team))));

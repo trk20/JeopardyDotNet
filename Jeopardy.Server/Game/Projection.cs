@@ -73,7 +73,7 @@ public static class Projection
                 Info(p.Clue), Prompt(p.Clue), p.Player, p.Team, InTeamOrder(game, p.LockedOut)),
             Phase.DailyDoubleWager p => new PhaseView.DailyDoubleWager(Info(p.Clue), p.Team, GameRules.WagerLimit(game, game.FindTeam(p.Team)!) ?? 0),
             Phase.DailyDoubleAnswering p => new PhaseView.DailyDoubleAnswering(Info(p.Clue), Prompt(p.Clue), p.Team, p.Wager),
-            Phase.Revealed p => new PhaseView.Revealed(Info(p.Clue), Prompt(p.Clue), board[p.Clue].Answer, p.CorrectTeam, p.DailyDouble),
+            Phase.Revealed p => new PhaseView.Revealed(Info(p.Clue), Prompt(p.Clue), board[p.Clue].Answer, p.Correct, p.DailyDouble),
             Phase.FinalCategory => new PhaseView.FinalCategory(board.Final.Category),
             Phase.FinalWagering p => new PhaseView.FinalWagering(board.Final.Category, InTeamOrder(game, p.Wagers.Keys)),
             Phase.FinalClue p => new PhaseView.FinalClue(board.Final.Category, board.Final.Prompt, InTeamOrder(game, p.Answers.Keys)),

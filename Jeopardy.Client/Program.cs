@@ -7,11 +7,11 @@ namespace Jeopardy.Client;
 
 public static partial class Program
 {
-    /// <summary>Start the app. The page passes its origin, which also serves the game's WebSocket.</summary>
+    /// <summary>Start the app. The page passes its origin, which also serves the game's WebSocket, and the join address that the server gave it.</summary>
     [JSExport("start")]
-    public static void Start(string origin)
+    public static void Start(string origin, string joinAddress)
     {
-        var services = new Services().Add(new ServerAddress(origin));
+        var services = new Services().Add(new ServerAddress(origin, joinAddress));
         BrowserApp.Start(new AppRoot(), services, "#app");
     }
 }

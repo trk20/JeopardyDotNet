@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Jeopardy.Shared;
+using static Jeopardy.Client.Views.StatusLine;
 
 namespace Jeopardy.Client.Views;
 
@@ -41,7 +42,7 @@ public static class GameViewExtensions
     public static string SignedDollars(int value) => (value switch { < 0 => Minus + "$", 0 => "$", _ => Plus + "$" }) + Magnitude(value);
 
     // Signs with a word joiner, so that a line can't break between the sign and the "$" that follows.
-    private const string Minus = "−\u2060";
+    private const string Minus = "-\u2060";
     private const string Plus = "+\u2060";
 
     /// <summary>Returns the name with an apostrophe for possession: "Red's", but "Owls'".</summary>
@@ -125,6 +126,42 @@ public static class ScoreChanges
                 .ToList();
 }
 
+/// <summary>Piece of a status line. Each name is a piece of its own, so it can be shown the way that kind of name is shown elsewhere.</summary>
+public abstract record LinePart
+{
+    public sealed record Words(string Text) : LinePart;
+
+    public sealed record PlayerName(PlayerId Player) : LinePart;
+
+    public sealed record TeamName(TeamId Team) : LinePart;
+}
+
+/// <summary>Line of text that says what's happening, with the players and teams it names kept apart from its words.</summary>
+public sealed record StatusLine(IReadOnlyList<LinePart> Parts)
+{
+    public static readonly StatusLine Empty = new([]);
+
+    public static StatusLine Line(params LinePart[] parts) => new(parts);
+
+    public static LinePart Words(string text) => new LinePart.Words(text);
+
+    public static LinePart Player(PlayerId player) => new LinePart.PlayerName(player);
+
+    public static LinePart Team(TeamId team) => new LinePart.TeamName(team);
+
+    public bool IsEmpty => Parts.Count == 0;
+
+    public string Text(GameView game) => string.Concat(Parts.Select(part => PartText(game, part)));
+
+    public static string PartText(GameView game, LinePart part) => part switch
+    {
+        LinePart.Words w => w.Text,
+        LinePart.PlayerName p => game.PlayerName(p.Player),
+        LinePart.TeamName t => game.TeamName(t.Team),
+        _ => "",
+    };
+}
+
 /// <summary>Reads the parts that several phases have in common.</summary>
 public static class Phases
 {
@@ -180,19 +217,17 @@ public static class Phases
             or PhaseView.DailyDoubleAnswering or PhaseView.Revealed;
 
     /// <summary>Returns the line under a clue that says what's happening with it.</summary>
-    public static string ClueStatus(GameView game) => game.Phase switch
+    public static StatusLine ClueStatus(GameView game) => game.Phase switch
     {
-        PhaseView.Reading => "",
-        PhaseView.BuzzersOpen => "Buzzers open!",
-        PhaseView.Answering p => game.PlayerName(p.Player) + " buzzed in for " + game.TeamName(p.Team),
-        PhaseView.DailyDoubleAnswering p => game.TeamName(p.Team) + " wagered " + GameViewExtensions.Dollars(p.Wager),
-        PhaseView.Revealed { DailyDouble: { } dd, CorrectTeam: not null } =>
-            "Correct: " + game.TeamName(dd.Team) + " " + GameViewExtensions.SignedDollars(dd.Amount),
-        PhaseView.Revealed { DailyDouble: { } dd } =>
-            game.TeamName(dd.Team) + " missed it " + GameViewExtensions.SignedDollars(-dd.Amount),
-        PhaseView.Revealed { CorrectTeam: { } team } => "Correct: " + game.TeamName(team),
-        PhaseView.Revealed => "Nobody got it",
-        _ => "",
+        PhaseView.BuzzersOpen => Line(Words("Buzzers open!")),
+        PhaseView.Answering p => Line(Player(p.Player), Words(" buzzed in for "), Team(p.Team)),
+        PhaseView.DailyDoubleAnswering p => Line(Team(p.Team), Words(" wagered " + GameViewExtensions.Dollars(p.Wager))),
+        PhaseView.Revealed { DailyDouble: { } dd, Correct: not null } => Line(Team(dd.Team), Words(" won " + GameViewExtensions.Dollars(dd.Amount))),
+        PhaseView.Revealed { DailyDouble: { } dd } => Line(Team(dd.Team), Words(" lost " + GameViewExtensions.Dollars(dd.Amount))),
+        PhaseView.Revealed { Correct: { Player: { } player } c } => Line(Player(player), Words(" answered correctly for "), Team(c.Team)),
+        PhaseView.Revealed { Correct: { } c } => Line(Team(c.Team), Words(" answered correctly")),
+        PhaseView.Revealed => Line(Words("Nobody answered correctly")),
+        _ => StatusLine.Empty,
     };
 }
 
@@ -200,34 +235,34 @@ public static class Rejections
 {
     public static string Describe(Rejection reason) => reason switch
     {
-        Rejection.WrongPhase => "That can't be done right now.",
+        Rejection.WrongPhase => "You can't do that right now.",
         Rejection.NotJoined => "Join the game first.",
-        Rejection.AlreadyJoined => "You've already joined.",
+        Rejection.AlreadyJoined => "You've already joined, what's going on?",
         Rejection.HostTaken => "Someone else is already hosting this game.",
         Rejection.NameRequired => "Enter a name.",
         Rejection.NameTaken => "Someone already has that name.",
         Rejection.TeamNameTaken => "There's already a team with that name.",
-        Rejection.TeamColourTaken => "Another team has that colour.",
-        Rejection.TeamsLocked => "Teams can't be created once the game has started.",
-        Rejection.AlreadyOnTeam => "You can't switch teams once the game has started.",
+        Rejection.TeamColourTaken => "That colour is already taken by another team.",
+        Rejection.TeamsLocked => "You can't create teams after the game starts.",
+        Rejection.AlreadyOnTeam => "You can't switch teams after the game starts.",
         Rejection.NotOnTeam => "Join a team first.",
         Rejection.UnknownPlayer or Rejection.UnknownTeam or Rejection.UnknownBoard or Rejection.UnknownClue =>
-            "That no longer exists.",
-        Rejection.ClueUsed => "That clue has already been played.",
-        Rejection.NoTeams => "At least one team is needed to start.",
+            "Uh oh, that no longer exists.",
+        Rejection.ClueUsed => "That clue was already played.",
+        Rejection.NoTeams => "You need at least one team to start.",
         Rejection.NotInControl => "It's another team's turn.",
         Rejection.NotLeader => "Only the team leader can do that.",
         Rejection.TeamLockedOut => "Your team is locked out of this clue.",
         Rejection.TooEarly => "Too early!",
         Rejection.WagerOutOfRange => "That wager is out of range.",
-        Rejection.NameTooLong => "Names can be up to 24 characters.",
-        Rejection.AnswerTooLong => "Answers can be up to 200 characters.",
+        Rejection.NameTooLong => "Names can only be up to 24 characters.",
+        Rejection.AnswerTooLong => "Answers can only be up to 200 characters.",
         Rejection.AnswerRequired => "Type an answer first.",
-        Rejection.UnknownColour => "That colour isn't available.",
-        Rejection.ScoreOutOfRange => "Scores can't go past $1,000,000 either way.",
-        Rejection.OnlyTeamMember => "Removing a team's only player removes the team too.",
+        Rejection.UnknownColour => "You entered a colour you shouldn't be able to enter.",
+        Rejection.ScoreOutOfRange => "Scores can't go past $1,000,000 either way (something is wack).",
+        Rejection.OnlyTeamMember => "Removing a team's only player would remove that team too.",
         Rejection.PlayerInPlay => "That player is picking or answering right now.",
-        Rejection.TeamInPlay => "That team is picking, answering or in the results right now.",
+        Rejection.TeamInPlay => "That team is picking, answering, or in the results right now.",
         _ => reason.ToString(),
     };
 }

@@ -81,8 +81,6 @@ public sealed class BoardPage : Component
 
     private ClueInfo? Clue => Phases.Clue(Game?.Phase);
 
-    private string JoinAddress => server.Origin.Replace("https://", "").Replace("http://", "");
-
     private string Unassigned =>
         Game is { Unassigned.Count: > 0 } game ? "Not on a team yet: " + string.Join(", ", game.Unassigned.Select(p => p.Name)) : "";
 
@@ -94,7 +92,7 @@ public sealed class BoardPage : Component
                 Div(Class("tv-join-text"),
                     P(Class("join-call"), "Scan to join!"),
                     P(Class("label"), "Or go to"),
-                    P(Class("join-url"), JoinAddress),
+                    P(Class("join-url"), server.JoinAddress),
                     P(Class("label muted"), Text(() => "Board: " + (Game?.BoardTitle ?? ""))))),
             Div(Class("tv-teams"), EachInPlace(() => Game?.Teams ?? [], t => t.Id, LobbyTeam)),
             P(Class("tv-unassigned"), Text(() => Unassigned)));
@@ -121,7 +119,7 @@ public sealed class BoardPage : Component
     private string ClueStatusClass => Game?.Phase switch
     {
         PhaseView.BuzzersOpen => "open",
-        PhaseView.Revealed { CorrectTeam: not null } => "correct",
+        PhaseView.Revealed { Correct: not null } => "correct",
         PhaseView.Revealed => "wrong",
         _ => "",
     };
@@ -130,7 +128,7 @@ public sealed class BoardPage : Component
         Div(Class("tv-clue"),
             P(Class("tv-clue-meta"), Text(() => (Clue?.Category ?? "") + " · " + Phases.ClueValue(Game?.Phase))),
             P(Class("tv-clue-text"), Text(() => Phases.Prompt(Game?.Phase))),
-            P(Classes(() => "tv-clue-status", () => ClueStatusClass), Text(() => Game is null ? "" : Phases.ClueStatus(Game))),
+            P(Classes(() => "tv-clue-status", () => ClueStatusClass), StatusText(() => Game, () => Game is null ? StatusLine.Empty : Phases.ClueStatus(Game))),
             When(() => Game?.Phase is PhaseView.Revealed,
                 () => CorrectResponse(() => (Game?.Phase as PhaseView.Revealed)?.Answer ?? "")));
 

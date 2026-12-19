@@ -9,8 +9,10 @@ using NetWasm.UI.Reactive;
 
 namespace Jeopardy.Client.Sessions;
 
-/// <summary>Origin of the server, which serves the app and its WebSocket.</summary>
-public sealed record ServerAddress(string Origin)
+/// <summary>
+/// Origin address, served WebSocket, and the join address provided by the server
+/// </summary>
+public sealed record ServerAddress(string Origin, string JoinAddress)
 {
     public string SocketUrl(string path) =>
         (Origin.StartsWith("https:", StringComparison.Ordinal) ? "wss:" + Origin.Substring(6) : "ws:" + Origin.Substring(5)) + path;

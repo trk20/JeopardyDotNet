@@ -9,6 +9,7 @@ using NetWasm.UI;
 using static Jeopardy.Client.Views.GameParts;
 using static Jeopardy.Client.Views.GameViewExtensions;
 using static Jeopardy.Client.Views.Markup;
+using static Jeopardy.Client.Views.StatusLine;
 using static NetWasm.UI.Html;
 
 namespace Jeopardy.Client.Pages;
@@ -155,18 +156,33 @@ public sealed partial class PlayerPage : Component
                 Attr("required", ""), Placeholder("$")),
             Button(Class("btn btn-primary btn-big"), Type("submit"), Text(submitLabel)));
 
+    // Another team's result (or nobody's) isn't coloured as a win or a loss.
     private string ClueStatusClass => Game?.Phase switch
     {
-        PhaseView.Revealed { CorrectTeam: not null } => "correct",
-        PhaseView.Revealed => "wrong",
+        PhaseView.Revealed { Correct: { } c } when c.Team == You?.Team => "correct",
+        PhaseView.Revealed { DailyDouble: { } dd } when dd.Team == You?.Team => "wrong",
+        PhaseView.Revealed => "neutral",
         _ => "",
+    };
+
+    private StatusLine ClueStatus => Game?.Phase switch
+    {
+        null => StatusLine.Empty,
+        PhaseView.Revealed { Correct.Player: { } player } when player == You?.Id => Line(Words("You answered correctly!")),
+        PhaseView.Revealed { DailyDouble: { } dd, Correct: not null } when dd.Team == You?.Team =>
+            Line(Words("Your team won " + Dollars(dd.Amount) + "!")),
+        PhaseView.Revealed { DailyDouble: { } dd } when dd.Team == You?.Team => Line(Words("Your team lost " + Dollars(dd.Amount))),
+        PhaseView.Revealed { Correct: { Player: { } player } c } when c.Team == You?.Team =>
+            Line(Player(player), Words(" answered correctly for your team!")),
+        _ => Phases.ClueStatus(Game),
     };
 
     private Element ClueScreen() =>
         Div(Class("screen"),
             ClueMeta(() => (Clue?.Category ?? "") + " · " + Phases.ClueValue(Game?.Phase)),
             CluePrompt(() => Game?.Phase),
-            P(Classes(() => "clue-status", () => ClueStatusClass), Text(() => Game is null ? "" : Phases.ClueStatus(Game))),
+            When(() => !ClueStatus.IsEmpty,
+                () => P(Classes(() => "clue-status", () => ClueStatusClass), StatusText(() => Game, () => ClueStatus))),
             When(() => Game?.Phase is PhaseView.Revealed,
                 () => CorrectResponse(() => (Game?.Phase as PhaseView.Revealed)?.Answer ?? "")),
             When(() => Game?.Phase is PhaseView.DailyDoubleAnswering dd && dd.Team == You?.Team,

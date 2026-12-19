@@ -61,8 +61,8 @@ public sealed partial class PlayerPage
         OnCleanup(session.Dispose);
         screen = new Computed<PlayerScreen>(() => ScreenFor(session.Snapshot.Value));
         buzzer = new Computed<BuzzerState>(() => BuzzerFor(Game, You, penalised.Value));
-        new Effect(() => ResetFormsOnChange(You?.Team, screen.Value, You?.IsLeader == true));
-        new Effect(() => EndPenaltyOffTheBuzzer(screen.Value));
+        _ = new Effect(() => ResetFormsOnChange(You?.Team, screen.Value, You?.IsLeader == true));
+        _ = new Effect(() => EndPenaltyOffTheBuzzer(screen.Value));
     }
 
     // The timer that ends an early press's lockout stops with the buzzer screen, so a press just before the screen

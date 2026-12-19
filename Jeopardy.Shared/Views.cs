@@ -33,6 +33,9 @@ public sealed record ClueInfo(ClueRef Ref, string Category, int Value);
 /// <summary>Wager that a team placed on a Daily Double.</summary>
 public sealed record TeamWager(TeamId Team, int Amount);
 
+/// <summary>Team that answered a clue, with the player who buzzed in. The player is null for a Daily Double, which the whole team answers.</summary>
+public sealed record Answerer(TeamId Team, PlayerId? Player);
+
 public sealed record FinalResultView(TeamId Team, string Answer, int Wager, bool Correct);
 
 /// <summary>Final Jeopardy answer that is about to be judged. Its wager is shown once it has been judged.</summary>
@@ -77,7 +80,7 @@ public abstract record PhaseView
     public sealed record DailyDoubleAnswering(ClueInfo Clue, string Prompt, TeamId Team, int Wager) : PhaseView;
 
     /// <summary>Clue with its correct response. The Daily Double wager is set when the clue was a Daily Double.</summary>
-    public sealed record Revealed(ClueInfo Clue, string Prompt, string Answer, TeamId? CorrectTeam, TeamWager? DailyDouble)
+    public sealed record Revealed(ClueInfo Clue, string Prompt, string Answer, Answerer? Correct, TeamWager? DailyDouble)
         : PhaseView;
 
     public sealed record FinalCategory(string Category) : PhaseView;

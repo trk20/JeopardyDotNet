@@ -132,7 +132,7 @@ public sealed partial class HostPage
         PhaseView.Answering p => p.Team == team,
         PhaseView.DailyDoubleWager p => p.Team == team,
         PhaseView.DailyDoubleAnswering p => p.Team == team,
-        PhaseView.Revealed p => p.CorrectTeam == team || p.DailyDouble?.Team == team,
+        PhaseView.Revealed p => p.Correct?.Team == team || p.DailyDouble?.Team == team,
         PhaseView.FinalJudging or PhaseView.GameOver => FinalEntries.Any(e => e.Team == team),
         _ => false,
     };
@@ -229,21 +229,21 @@ public sealed partial class HostPage
             var playerCount = game.Teams.Sum(t => t.Members.Count) + game.Unassigned.Count;
             return game.Phase switch
             {
-                PhaseView.Lobby => GameViewExtensions.Count(playerCount, "player") + ", " + GameViewExtensions.Count(game.Teams.Count, "team") + ". Players join at "
-                    + server.Origin.Replace("http://", "").Replace("https://", "") + ".",
+                PhaseView.Lobby => GameViewExtensions.Count(playerCount, "player") + ", " + GameViewExtensions.Count(game.Teams.Count, "team") + ". Join at "
+                    + server.JoinAddress + ".",
                 PhaseView.FirstPickDraw p => game.TeamName(p.Team) + " picks first.",
-                PhaseView.Board => "Waiting for " + game.TeamName(game.Control) + " to pick a clue. You can also pick it for them.",
+                PhaseView.Board => "Waiting for " + game.TeamName(game.Control) + " to pick a clue (you can also pick it for them).",
                 PhaseView.ClueSelected { SelectedBy: { } player } => game.PlayerName(player) + " picked this clue.",
                 PhaseView.ClueSelected => "You picked this clue for " + game.TeamName(game.Control) + ".",
-                PhaseView.Reading => "Open buzzers when you've finished reading.",
+                PhaseView.Reading => "Open buzzers when you're done reading.",
                 PhaseView.BuzzersOpen p => p.LockedOut.Count == 0
-                    ? "Waiting for a buzz."
+                    ? "Waiting for buzz."
                     : GameViewExtensions.Sentence("Locked out: " + string.Join(", ", p.LockedOut.Select(t => game.TeamName(t)))),
                 PhaseView.Answering p => GameViewExtensions.Sentence(game.PlayerName(p.Player) + " buzzed in for " + game.TeamName(p.Team)),
-                PhaseView.DailyDoubleWager p => "Waiting for " + GameViewExtensions.Possessive(game.TeamName(p.Team)) + " leader to wager. If they say it out loud instead, enter it for them.",
-                PhaseView.DailyDoubleAnswering p => game.TeamName(p.Team) + " wagered " + GameViewExtensions.Dollars(p.Wager) + ". They answer out loud.",
-                PhaseView.Revealed => GameViewExtensions.Sentence(Phases.ClueStatus(game)),
-                PhaseView.FinalCategory => "Read out the category, then open wagers.",
+                PhaseView.DailyDoubleWager p => "Waiting for " + GameViewExtensions.Possessive(game.TeamName(p.Team)) + " leader to wager.",
+                PhaseView.DailyDoubleAnswering p => game.TeamName(p.Team) + " wagered " + GameViewExtensions.Dollars(p.Wager) + ".",
+                PhaseView.Revealed => GameViewExtensions.Sentence(Phases.ClueStatus(game).Text(game)),
+                PhaseView.FinalCategory => "Read out the category and open wagers.",
                 PhaseView.FinalWagering p => "Wagers locked in: " + p.Submitted.Count + " of " + game.Teams.Count + ".",
                 PhaseView.FinalClue p => "Answers in: " + p.Submitted.Count + " of " + game.Teams.Count + ".",
                 PhaseView.FinalJudging p => GameViewExtensions.Sentence("Judge " + game.TeamName(p.Current.Team)),

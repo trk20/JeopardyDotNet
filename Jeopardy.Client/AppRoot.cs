@@ -21,6 +21,6 @@ public sealed class AppRoot : Component
         Section(
             Class("not-found"),
             H1("Nothing here"),
-            P("Players join at ", Link("/", "the home page"), ". The TV shows ", Link("/board", "/board"),
+            P("Join at ", Link("/", "the home page"), ". The TV shows ", Link("/board", "/board"),
                 " and the host runs the game from ", Link("/host", "/host"), "."));
 }

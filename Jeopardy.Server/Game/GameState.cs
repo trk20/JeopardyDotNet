@@ -72,7 +72,7 @@ public abstract record Phase
     public sealed record DailyDoubleAnswering(ClueRef Clue, TeamId Team, int Wager) : Phase;
 
     /// <summary>Clue with its correct response shown. The Daily Double wager is set when the clue was a Daily Double.</summary>
-    public sealed record Revealed(ClueRef Clue, TeamId? CorrectTeam, TeamWager? DailyDouble = null) : Phase;
+    public sealed record Revealed(ClueRef Clue, Answerer? Correct, TeamWager? DailyDouble = null) : Phase;
 
     public sealed record FinalCategory : Phase;
 

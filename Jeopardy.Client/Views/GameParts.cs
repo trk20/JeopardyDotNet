@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Jeopardy.Client.Components;
 using Jeopardy.Shared;
 using NetWasm.UI;
@@ -21,6 +22,17 @@ public static class GameParts
     public static Element CluePrompt(Func<PhaseView?> phase) => P(Class("clue-text"), Text(() => Phases.Prompt(phase())));
 
     public static Element FinalBadge() => P(Class("badge-big"), "Final Jeopardy!");
+
+    public static Element StatusText(Func<GameView?> game, Func<StatusLine> line) =>
+        Span(EachInPlace(() => line().Parts.Select((part, index) => (index, part)).ToList(), p => p.index,
+            p => Span(Classes(() => PartClass(game(), p().part)), Text(() => game() is { } g ? StatusLine.PartText(g, p().part) : ""))));
+
+    private static string? PartClass(GameView? game, LinePart part) => part switch
+    {
+        LinePart.PlayerName => "player-name",
+        LinePart.TeamName t => "team-name " + game?.TeamColour(t.Team),
+        _ => null,
+    };
 
     public static Element CorrectResponse(Func<string> answer) =>
         P(Class("clue-answer"), Span(Class("clue-answer-label"), "Correct response"), " ", Text(answer));
