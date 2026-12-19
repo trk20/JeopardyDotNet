@@ -74,7 +74,9 @@ public class GameServerTests
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
         await picker.SendAsync(new PlayerCommand.SubmitWager(500));
         await other.SendAsync(new PlayerCommand.SubmitWager(300));
-        await host.NextHostAsync(s => s.Game.Phase is PhaseView.FinalWagering { Submitted.Count: 2 });
+        var wagered = await host.NextHostAsync(s => s.Game.Phase is PhaseView.FinalWagering { Submitted.Count: 2 });
+        var firstBeforeFinal = wagered.Game.Teams.Single(t => t.Id == first).Score;
+        var secondBeforeFinal = wagered.Game.Teams.Single(t => t.Id == second).Score;
         await host.AdvanceAsync(step => new HostCommand.CloseWagers(step));
         await picker.SendAsync(new PlayerCommand.SubmitAnswer("A guess"));
         await other.SendAsync(new PlayerCommand.SubmitAnswer("No idea"));
@@ -85,8 +87,8 @@ public class GameServerTests
         await host.AdvanceAsync(step => new HostCommand.Judge(step, Correct: false));
 
         var over = await board.NextAsync<BoardSnapshot>(s => s.Game.Phase is PhaseView.GameOver);
-        over.Game.Teams.Single(t => t.Id == first).Score.ShouldBe(400);
-        over.Game.Teams.Single(t => t.Id == second).Score.ShouldBe(0);
+        over.Game.Teams.Single(t => t.Id == first).Score.ShouldBe(firstBeforeFinal + 500);
+        over.Game.Teams.Single(t => t.Id == second).Score.ShouldBe(secondBeforeFinal - 300);
 
         string[] unrevealed = ["B one", "B two", "Final answer"];
         host.Received.ShouldContain(json => json.Contains("Final answer"));

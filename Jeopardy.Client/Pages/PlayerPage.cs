@@ -40,7 +40,7 @@ public enum BuzzerState
     OtherAnswering,
 }
 
-public partial class PlayerPage
+public sealed partial class PlayerPage
 {
     private PlayerSession session = null!;
     private Computed<PlayerScreen> screen = null!;
@@ -55,9 +55,9 @@ public partial class PlayerPage
     private PlayerScreen? shownScreen;
     private bool shownAsLeader;
 
-    partial void OnInit()
+    private void Start(ServerAddress server)
     {
-        session = new PlayerSession(Server);
+        session = new PlayerSession(server);
         OnCleanup(session.Dispose);
         screen = new Computed<PlayerScreen>(() => ScreenFor(session.Snapshot.Value));
         buzzer = new Computed<BuzzerState>(() => BuzzerFor(Game, You, penalised.Value));

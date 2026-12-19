@@ -1,27 +1,33 @@
-<div class="stage">
-    @foreach (var team in Game.Value?.Teams ?? []) {
-        <div @key="team.Id" class="podium @Colour(team) @State(team)">
-            <span class="podium-note">@Note(team)</span>
-            <div class="podium-ledge"></div>
-            <div class="podium-front">
-                <span class="score-screen @GameViewExtensions.NegativeScoreClass(team.Score)">@GameViewExtensions.Dollars(team.Score)<ScorePop Change="@Changes.Value.GetValueOrDefault(team.Id)" /></span>
-                <span class="podium-name">@team.Name</span>
-                <span class="podium-lamp"></span>
-            </div>
-            <div class="podium-base"></div>
-        </div>
-    }
-</div>
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Jeopardy.Client.Views;
+using Jeopardy.Shared;
+using NetWasm.UI;
+using static Jeopardy.Client.Views.GameParts;
+using static Jeopardy.Client.Views.Markup;
+using static NetWasm.UI.Html;
 
-@using System.Linq
-@using Jeopardy.Shared
-@using Jeopardy.Client.Views
+namespace Jeopardy.Client.Components;
 
-@prop GameView? Game = default;
-@prop IReadOnlyDictionary<TeamId, ScoreChange> Changes = new Dictionary<TeamId, ScoreChange>();
+public sealed class Scoreboard : Component
+{
+    public Prop<GameView?> Game { get; set; } = default(GameView?);
 
-@code {
-    private string Colour(TeamView team) => TeamColours.ClassOf(team.Colour);
+    public Prop<IReadOnlyDictionary<TeamId, ScoreChange>> Changes { get; set; } = new Dictionary<TeamId, ScoreChange>();
+
+    protected override Node Build() =>
+        Div(Class("stage"), EachInPlace(() => Game.Value?.Teams ?? [], t => t.Id, Podium));
+
+    private Element Podium(Func<TeamView> team) =>
+        Div(Classes(() => "podium", () => TeamColours.ClassOf(team().Colour), () => State(team())),
+            Span(Class("podium-note"), Text(() => Note(team()))),
+            Div(Class("podium-ledge")),
+            Div(Class("podium-front"),
+                ScoreScreen(() => team().Score, change: () => Changes.Value.GetValueOrDefault(team().Id)),
+                Span(Class("podium-name"), Text(() => team().Name)),
+                Span(Class("podium-lamp"))),
+            Div(Class("podium-base")));
 
     private string State(TeamView team)
     {

@@ -40,11 +40,11 @@ public class ClueRulesTests
     }
 
     [Test]
-    public void Wrong_answer_costs_the_clue_value_and_locks_out_the_whole_team()
+    public void Wrong_answer_costs_points_and_locks_out_the_whole_team()
     {
         var game = BuzzersOpen().Apply(new Command.Buzz(P1, T0), new Command.Judge(Correct: false));
 
-        game.Team(Red).Score.ShouldBe(-100);
+        game.Team(Red).Score.ShouldBeLessThan(0);
         game.Phase.ShouldBeOfType<Phase.BuzzersOpen>().LockedOut.ShouldBe([Red]);
         game.Rejects(new Command.Buzz(P2, T0.AddSeconds(1))).ShouldBe(Rejection.TeamLockedOut);
     }

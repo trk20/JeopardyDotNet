@@ -12,13 +12,14 @@ using static NetWasm.UI.Html;
 
 namespace Jeopardy.Client.Pages;
 
-public partial class HostPage
+public sealed partial class HostPage
 {
     private const int ConfirmWindowMs = 3000;
 
     // Longer than a double click, so that its second click can't press the button that replaced the first.
     private const int NewButtonsHoldMs = 600;
 
+    private ServerAddress server = null!;
     private HostSession session = null!;
     private readonly Signal<string> stepText = new("100");
     private readonly Signal<bool> confirmingSkip = new(false);
@@ -27,9 +28,10 @@ public partial class HostPage
     private readonly Signal<PlayerId?> confirmingTeamRemoval = new(null);
     private long teamRemovalArmedAt;
 
-    partial void OnInit()
+    private void Start(ServerAddress server)
     {
-        session = new HostSession(Server);
+        this.server = server;
+        session = new HostSession(server);
         OnCleanup(session.Dispose);
         new Effect(DisarmSkipOffTheBoard);
     }
@@ -228,7 +230,7 @@ public partial class HostPage
             return game.Phase switch
             {
                 PhaseView.Lobby => GameViewExtensions.Count(playerCount, "player") + ", " + GameViewExtensions.Count(game.Teams.Count, "team") + ". Players join at "
-                    + Server.Origin.Replace("http://", "").Replace("https://", "") + ".",
+                    + server.Origin.Replace("http://", "").Replace("https://", "") + ".",
                 PhaseView.FirstPickDraw p => game.TeamName(p.Team) + " picks first.",
                 PhaseView.Board => "Waiting for " + game.TeamName(game.Control) + " to pick a clue. You can also pick it for them.",
                 PhaseView.ClueSelected { SelectedBy: { } player } => game.PlayerName(player) + " picked this clue.",

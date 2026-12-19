@@ -14,7 +14,7 @@
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
   <ItemGroup>
-    <!-- NetWasm.UI, its browser host and the .nwui source generator. -->
+    <!-- NetWasm.UI and its browser host. -->
     <PackageReference Include="NwUi.Browser" Version="0.21.0" />
     <ProjectReference Include="..\Jeopardy.Shared\Jeopardy.Shared.csproj" />
   </ItemGroup>
