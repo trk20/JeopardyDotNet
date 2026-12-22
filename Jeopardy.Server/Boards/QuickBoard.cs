@@ -13,7 +13,7 @@ public static class QuickBoard
             new("Numbers",
             [
                 new(100, "The number of sides on a hexagon.", "Six"),
-                new(200, "The number of minutes in three hours.", "180", DailyDouble: true),
+                new(200, "The number of minutes in three hours.", "180"),
             ]),
             new("Colours",
             [

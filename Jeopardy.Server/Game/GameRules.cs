@@ -214,15 +214,16 @@ public static class GameRules
     {
         if (game.Phase is not Phase.Lobby) return Rejection.WrongPhase;
         if (game.Teams.IsEmpty) return Rejection.NoTeams;
+        if (!game.Board.Contains(c.DailyDouble)) return Rejection.UnknownClue;
         var index = Math.Clamp((int)(c.Roll * game.Teams.Count), 0, game.Teams.Count - 1);
         var first = game.Teams[index].Id;
-        return game with { Control = first, Phase = new Phase.FirstPickDraw(first) };
+        return game with { Control = first, DailyDouble = c.DailyDouble, Phase = new Phase.FirstPickDraw(first) };
     }
 
     private static Result<GameState, Rejection> Continue(GameState game) => game.Phase switch
     {
         Phase.FirstPickDraw => game with { Phase = new Phase.Board() },
-        Phase.ClueSelected p when game.Board[p.Clue].DailyDouble =>
+        Phase.ClueSelected p when p.Clue == game.DailyDouble =>
             game with { Phase = new Phase.DailyDoubleWager(p.Clue, p.Team) },
         Phase.ClueSelected p => game with { Phase = new Phase.Reading(p.Clue) },
         Phase.Revealed when game.UsedClues.Count < game.Board.ClueCount => game with { Phase = new Phase.Board() },
@@ -413,6 +414,7 @@ public static class GameRules
             Teams = game.Teams.ConvertAll(t => t with { Score = 0 }),
             UsedClues = [],
             Control = null,
+            DailyDouble = null,
             BuzzLockouts = [],
             Phase = new Phase.Lobby(),
         }

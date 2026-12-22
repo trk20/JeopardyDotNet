@@ -178,7 +178,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
     private Command ToCommand(HostCommand command) => command switch
     {
         HostCommand.ChooseBoard c => new Command.ChooseBoard(c.BoardId),
-        HostCommand.StartGame => new Command.StartGame(random.NextDouble()),
+        HostCommand.StartGame => new Command.StartGame(random.NextDouble(), game.Board.ClueRefs[random.Next(game.Board.ClueCount)]),
         HostCommand.Continue => new Command.Continue(),
         HostCommand.PickClue c => new Command.HostSelectClue(c.Clue),
         HostCommand.OpenBuzzers => new Command.OpenBuzzers(),

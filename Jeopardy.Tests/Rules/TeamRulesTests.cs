@@ -73,12 +73,12 @@ public class TeamRulesTests
     {
         var game = GameState.New([Board]).Apply(new Command.Join(P1, "Ann"));
 
-        game.Rejects(new Command.StartGame(0)).ShouldBe(Rejection.NoTeams);
+        game.Rejects(new Command.StartGame(0, A200DailyDouble)).ShouldBe(Rejection.NoTeams);
     }
 
     [Test]
     public void Start_roll_picks_the_team_in_control()
     {
-        Lobby().Apply(new Command.StartGame(Roll: 0.99)).Control.ShouldBe(Blue);
+        Lobby().Apply(new Command.StartGame(Roll: 0.99, A200DailyDouble)).Control.ShouldBe(Blue);
     }
 }

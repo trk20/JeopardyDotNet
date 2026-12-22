@@ -1,6 +1,5 @@
 using System.Net.WebSockets;
 using System.Text;
-using System.Text.Json;
 using System.Threading.Channels;
 using Jeopardy.Shared;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -43,9 +42,9 @@ internal sealed class TestClient : IAsyncDisposable
         return new TestClient(socket);
     }
 
-    public Task SendAsync(HostCommand command) => SendRawAsync(JsonSerializer.Serialize(command, ProtocolJson.Default.HostCommand));
+    public Task SendAsync(HostCommand command) => SendRawAsync(Encoding.UTF8.GetString(ProtocolJson.Serialize(command)));
 
-    public Task SendAsync(PlayerCommand command) => SendRawAsync(JsonSerializer.Serialize(command, ProtocolJson.Default.PlayerCommand));
+    public Task SendAsync(PlayerCommand command) => SendRawAsync(Encoding.UTF8.GetString(ProtocolJson.Serialize(command)));
 
     /// <summary>Waits for the next message of the type that matches, skipping the others.</summary>
     public async Task<T> NextAsync<T>(Func<T, bool>? matches = null) where T : ServerMessage
@@ -113,7 +112,7 @@ internal sealed class TestClient : IAsyncDisposable
 
                 var json = Encoding.UTF8.GetString(message.ToArray());
                 lock (received) received.Add(json);
-                var parsed = JsonSerializer.Deserialize(json, ProtocolJson.Default.ServerMessage)!;
+                var parsed = ProtocolJson.ReadServerMessage(message.ToArray())!;
                 if (parsed is ServerMessage.Welcome welcome) Token = welcome.Token;
                 if (parsed is IGameSnapshot snapshot) Volatile.Write(ref latestStep, snapshot.Game.Step);
                 inbox.Writer.TryWrite(parsed);

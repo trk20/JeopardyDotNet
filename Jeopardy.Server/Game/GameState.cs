@@ -5,8 +5,8 @@ namespace Jeopardy.Server.Game;
 
 /// <summary>
 /// Whole state of the game. The board is the one the host has chosen, which starts as the first in the catalog.
-/// Control is the team that picks the next clue, set once the game has started. The step goes up whenever the phase
-/// changes or a Final Jeopardy answer is judged.
+/// Control is the team that picks the next clue. It and the Daily Double are set when the game starts. The step goes up
+/// whenever the phase changes or a Final Jeopardy answer is judged.
 /// </summary>
 public sealed record GameState(
     int Step,
@@ -16,6 +16,7 @@ public sealed record GameState(
     ImmutableList<Team> Teams,
     ImmutableHashSet<ClueRef> UsedClues,
     TeamId? Control,
+    ClueRef? DailyDouble,
     ImmutableDictionary<PlayerId, DateTimeOffset> BuzzLockouts,
     Phase Phase)
 {
@@ -28,6 +29,7 @@ public sealed record GameState(
             [],
             [],
             Control: null,
+            DailyDouble: null,
             [],
             new Phase.Lobby());
 

@@ -21,14 +21,15 @@ public static class Projection
     public static HostDetails Host(GameState game)
     {
         var boards = game.Catalog.Select(b => new BoardOption(b.Id, b.Title)).ToList();
-        var clue = ClueInPlay(game.Phase) is { } c ? game.Board[c] : null;
+        var clueRef = ClueInPlay(game.Phase);
+        var clue = clueRef is { } c ? game.Board[c] : null;
         var final = IsFinal(game.Phase) ? game.Board.Final : null;
         return new HostDetails(
             boards,
             game.Board.Id,
             clue?.Prompt ?? final?.Prompt,
             clue?.Answer ?? final?.Answer,
-            clue?.DailyDouble ?? false,
+            clueRef is not null && clueRef == game.DailyDouble,
             FinalEntries(game));
     }
 

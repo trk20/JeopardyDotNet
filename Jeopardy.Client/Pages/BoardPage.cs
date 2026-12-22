@@ -127,10 +127,13 @@ public sealed class BoardPage : Component
     private Element ClueScreen() =>
         Div(Class("tv-clue"),
             P(Class("tv-clue-meta"), Text(() => (Clue?.Category ?? "") + " · " + Phases.ClueValue(Game?.Phase))),
-            P(Class("tv-clue-text"), Text(() => Phases.Prompt(Game?.Phase))),
+            ClueText(),
             P(Classes(() => "tv-clue-status", () => ClueStatusClass), StatusText(() => Game, () => Game is null ? StatusLine.Empty : Phases.ClueStatus(Game))),
             When(() => Game?.Phase is PhaseView.Revealed,
                 () => CorrectResponse(() => (Game?.Phase as PhaseView.Revealed)?.Answer ?? "")));
+
+    private Element ClueText() =>
+        P(Class("tv-clue-text"), Style(() => $"--length: {Phases.Prompt(Game?.Phase).Length}"), Text(() => Phases.Prompt(Game?.Phase)));
 
     private string FinalCategory => Game?.Phase switch
     {
@@ -148,7 +151,7 @@ public sealed class BoardPage : Component
     private Element FinalClueScreen() =>
         Div(Class("tv-clue"),
             P(Class("tv-clue-meta"), Text(() => "Final Jeopardy! · " + FinalCategory)),
-            P(Class("tv-clue-text"), Text(() => Phases.Prompt(Game?.Phase))));
+            ClueText());
 
     private FinalResponseView? CurrentResponse => (Game?.Phase as PhaseView.FinalJudging)?.Current;
 

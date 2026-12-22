@@ -1,5 +1,4 @@
 using System.Net.WebSockets;
-using System.Text.Json;
 using System.Threading.Channels;
 using Jeopardy.Shared;
 
@@ -21,7 +20,7 @@ public sealed class WebSocketConnection(WebSocket socket) : IClientConnection
         {
             await foreach (var message in outbox.Reader.ReadAllAsync(cancellationToken))
             {
-                var bytes = JsonSerializer.SerializeToUtf8Bytes(message, ProtocolJson.Default.ServerMessage);
+                var bytes = ProtocolJson.Serialize(message);
                 await socket.SendAsync(bytes, WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
             }
 

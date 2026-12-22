@@ -1,15 +1,7 @@
-using System.Text.Json.Serialization;
-
 namespace Jeopardy.Shared;
 
 /// <summary>Message from the server. Snapshots are sent after every change, projected for the receiving view.</summary>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
-[JsonDerivedType(typeof(Welcome), "welcome")]
-[JsonDerivedType(typeof(Rejected), "rejected")]
-[JsonDerivedType(typeof(BoardSnapshot), "boardSnapshot")]
-[JsonDerivedType(typeof(HostSnapshot), "hostSnapshot")]
-[JsonDerivedType(typeof(PlayerSnapshot), "playerSnapshot")]
-[JsonDerivedType(typeof(Heartbeat), "heartbeat")]
+[JsonUnion("type")]
 public abstract record ServerMessage
 {
     /// <summary>Seat token for this client to keep and send when it reconnects.</summary>
@@ -35,9 +27,3 @@ public interface IGameSnapshot
 {
     GameView Game { get; }
 }
-
-[JsonSourceGenerationOptions(System.Text.Json.JsonSerializerDefaults.Web, UseStringEnumConverter = true)]
-[JsonSerializable(typeof(ServerMessage))]
-[JsonSerializable(typeof(HostCommand))]
-[JsonSerializable(typeof(PlayerCommand))]
-public sealed partial class ProtocolJson : JsonSerializerContext;

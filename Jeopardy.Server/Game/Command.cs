@@ -4,7 +4,7 @@ namespace Jeopardy.Server.Game;
 
 /// <summary>
 /// Command as the rules see it. Names the player who sent it and carries anything the server decided outside the
-/// rules: new ids, the time a buzz arrived and the random roll for the first pick.
+/// rules: new ids, the time a buzz arrived, and the random first pick and Daily Double.
 /// </summary>
 public abstract record Command
 {
@@ -32,7 +32,7 @@ public abstract record Command
     public sealed record ChooseBoard(string BoardId) : Command;
 
     /// <summary>Start of the game. The roll [0, 1) picks the team that chooses first.</summary>
-    public sealed record StartGame(double Roll) : Command;
+    public sealed record StartGame(double Roll, ClueRef DailyDouble) : Command;
 
     public sealed record Continue : Command;
 

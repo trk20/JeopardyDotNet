@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text.Json.Serialization;
 
 namespace Jeopardy.Shared;
 
@@ -41,22 +40,7 @@ public sealed record FinalResultView(TeamId Team, string Answer, int Wager, bool
 /// <summary>Final Jeopardy answer that is about to be judged. Its wager is shown once it has been judged.</summary>
 public sealed record FinalResponseView(TeamId Team, string Answer);
 
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "phase")]
-[JsonDerivedType(typeof(Lobby), "lobby")]
-[JsonDerivedType(typeof(FirstPickDraw), "firstPickDraw")]
-[JsonDerivedType(typeof(Board), "board")]
-[JsonDerivedType(typeof(ClueSelected), "clueSelected")]
-[JsonDerivedType(typeof(Reading), "reading")]
-[JsonDerivedType(typeof(BuzzersOpen), "buzzersOpen")]
-[JsonDerivedType(typeof(Answering), "answering")]
-[JsonDerivedType(typeof(DailyDoubleWager), "dailyDoubleWager")]
-[JsonDerivedType(typeof(DailyDoubleAnswering), "dailyDoubleAnswering")]
-[JsonDerivedType(typeof(Revealed), "revealed")]
-[JsonDerivedType(typeof(FinalCategory), "finalCategory")]
-[JsonDerivedType(typeof(FinalWagering), "finalWagering")]
-[JsonDerivedType(typeof(FinalClue), "finalClue")]
-[JsonDerivedType(typeof(FinalJudging), "finalJudging")]
-[JsonDerivedType(typeof(GameOver), "gameOver")]
+[JsonUnion("phase")]
 public abstract record PhaseView
 {
     public sealed record Lobby : PhaseView;

@@ -21,7 +21,7 @@ public static class SampleBoard
             [
                 new(200, "The largest animal known to have ever lived.", "The blue whale"),
                 new(400, "A group of these birds is called a parliament.", "Owls"),
-                new(600, "The largest living bird, which cannot fly.", "The ostrich", DailyDouble: true),
+                new(600, "The largest living bird, which cannot fly.", "The ostrich"),
                 new(800, "The only mammals capable of sustained flight.", "Bats"),
                 new(1000, "This Australian animal's fingerprints are remarkably similar to a human's.", "The koala"),
             ]),

@@ -17,6 +17,16 @@ public class ClueRulesTests
     }
 
     [Test]
+    public void Daily_double_is_the_clue_placed_when_the_game_starts()
+    {
+        var game = Lobby().Apply(new Command.StartGame(Roll: 0, B100), new Command.Continue());
+
+        game.Apply(new Command.SelectClue(P1, B100), new Command.Continue()).Phase.ShouldBeOfType<Phase.DailyDoubleWager>();
+        game.Apply(new Command.SelectClue(P1, A200DailyDouble), new Command.Continue()).Phase.ShouldBeOfType<Phase.Reading>();
+        Lobby().Rejects(new Command.StartGame(Roll: 0, new ClueRef(5, 0))).ShouldBe(Rejection.UnknownClue);
+    }
+
+    [Test]
     public void Buzzing_before_buzzers_open_locks_out_that_player_for_a_quarter_second()
     {
         var game = OnBoard()

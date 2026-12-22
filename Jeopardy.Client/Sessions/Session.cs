@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
-using System.Text.Json.Serialization.Metadata;
+using System.Text;
 using Jeopardy.Client.Interop;
 using Jeopardy.Client.Views;
 using Jeopardy.Shared;
@@ -62,8 +61,7 @@ public abstract class Session<TSnapshot> : IDisposable where TSnapshot : ServerM
 
     public void Dispose() => link.Dispose();
 
-    protected void Send<TCommand>(TCommand command, JsonTypeInfo<TCommand> typeInfo) =>
-        link.Send(JsonSerializer.Serialize(command, typeInfo));
+    protected void Send(byte[] json) => link.Send(Encoding.UTF8.GetString(json));
 
     private void RecordScoreChanges(GameView? before, GameView after)
     {
@@ -77,7 +75,7 @@ public abstract class Session<TSnapshot> : IDisposable where TSnapshot : ServerM
 
     private void Receive(string json)
     {
-        switch (JsonSerializer.Deserialize(json, ProtocolJson.Default.ServerMessage))
+        switch (ProtocolJson.ReadServerMessage(Encoding.UTF8.GetBytes(json)))
         {
             case TSnapshot s:
                 var before = snapshot.Peek()?.Game;
@@ -108,10 +106,10 @@ public sealed class BoardSession(ServerAddress server) : Session<ServerMessage.B
 
 public sealed class HostSession(ServerAddress server) : Session<ServerMessage.HostSnapshot>(server, "host", "jeopardy.host-token")
 {
-    public void Send(HostCommand command) => Send(command, ProtocolJson.Default.HostCommand);
+    public void Send(HostCommand command) => Send(ProtocolJson.Serialize(command));
 }
 
 public sealed class PlayerSession(ServerAddress server) : Session<ServerMessage.PlayerSnapshot>(server, "player", "jeopardy.player-token")
 {
-    public void Send(PlayerCommand command) => Send(command, ProtocolJson.Default.PlayerCommand);
+    public void Send(PlayerCommand command) => Send(ProtocolJson.Serialize(command));
 }

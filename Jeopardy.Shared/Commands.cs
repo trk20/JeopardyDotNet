@@ -1,17 +1,7 @@
-using System.Text.Json.Serialization;
-
 namespace Jeopardy.Shared;
 
 /// <summary>Command that a player's phone sends. The server knows which player sent it from the connection.</summary>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
-[JsonDerivedType(typeof(JoinGame), "joinGame")]
-[JsonDerivedType(typeof(CreateTeam), "createTeam")]
-[JsonDerivedType(typeof(JoinTeam), "joinTeam")]
-[JsonDerivedType(typeof(ChangeTeamColour), "changeTeamColour")]
-[JsonDerivedType(typeof(Buzz), "buzz")]
-[JsonDerivedType(typeof(SelectClue), "selectClue")]
-[JsonDerivedType(typeof(SubmitWager), "submitWager")]
-[JsonDerivedType(typeof(SubmitAnswer), "submitAnswer")]
+[JsonUnion("type")]
 public abstract record PlayerCommand
 {
     public sealed record JoinGame(string Name) : PlayerCommand;
@@ -39,22 +29,7 @@ public abstract record PlayerCommand
 /// Commands that move the game on carry the step they were sent at (see <see cref="GameView.Step"/>),
 /// and are refused once the game has moved past it so that a double click can't also press the button that replaces the first.
 /// </summary>
-[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
-[JsonDerivedType(typeof(ChooseBoard), "chooseBoard")]
-[JsonDerivedType(typeof(StartGame), "startGame")]
-[JsonDerivedType(typeof(Continue), "continue")]
-[JsonDerivedType(typeof(PickClue), "pickClue")]
-[JsonDerivedType(typeof(OpenBuzzers), "openBuzzers")]
-[JsonDerivedType(typeof(CloseBuzzers), "closeBuzzers")]
-[JsonDerivedType(typeof(EnterDailyDoubleWager), "enterDailyDoubleWager")]
-[JsonDerivedType(typeof(Judge), "judge")]
-[JsonDerivedType(typeof(SkipToFinal), "skipToFinal")]
-[JsonDerivedType(typeof(CloseWagers), "closeWagers")]
-[JsonDerivedType(typeof(CloseAnswers), "closeAnswers")]
-[JsonDerivedType(typeof(NewGame), "newGame")]
-[JsonDerivedType(typeof(AdjustScore), "adjustScore")]
-[JsonDerivedType(typeof(AssignLeader), "assignLeader")]
-[JsonDerivedType(typeof(RemovePlayer), "removePlayer")]
+[JsonUnion("type")]
 public abstract record HostCommand
 {
     /// <summary>Host command that moves the game on from the step it was sent at.</summary>

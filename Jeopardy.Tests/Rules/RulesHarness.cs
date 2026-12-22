@@ -25,7 +25,7 @@ internal static class RulesHarness
         "test",
         "Test board",
         [
-            new Category("A", [new Clue(100, "a1", "A one"), new Clue(200, "a2", "A two", DailyDouble: true)]),
+            new Category("A", [new Clue(100, "a1", "A one"), new Clue(200, "a2", "A two")]),
             new Category("B", [new Clue(100, "b1", "B one"), new Clue(200, "b2", "B two")]),
         ],
         new FinalClue("F", "final prompt", "Final answer"));
@@ -41,8 +41,8 @@ internal static class RulesHarness
             new Command.CreateTeam(P3, Blue, "Blue", TeamColour.Blue),
             new Command.JoinTeam(P4, Blue));
 
-    /// <summary>Returns a started game on the board, with Red in control.</summary>
-    public static GameState OnBoard() => Lobby().Apply(new Command.StartGame(Roll: 0), new Command.Continue());
+    /// <summary>Returns a started game on the board, with Red in control and the Daily Double on A200.</summary>
+    public static GameState OnBoard() => Lobby().Apply(new Command.StartGame(Roll: 0, A200DailyDouble), new Command.Continue());
 
     /// <summary>Returns a game with buzzers open on A100, picked by Red.</summary>
     public static GameState BuzzersOpen() =>

@@ -1,4 +1,4 @@
-using System.Text.Json;
+using System.Text;
 using Jeopardy.Server.Game;
 using Jeopardy.Shared;
 using Jeopardy.Tests.Rules;
@@ -15,8 +15,21 @@ public sealed class GameServerFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.ConfigureServices(services => services.AddSingleton<IReadOnlyList<BoardDefinition>>([RulesHarness.Board]));
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<IReadOnlyList<BoardDefinition>>([RulesHarness.Board]);
+            // 0.3 of the board's four clues puts the Daily Double on the second, A200.
+            services.AddSingleton<Random>(new FixedRandom(0.3));
+        });
     }
+}
+
+/// <summary>Random source that returns the same roll every time.</summary>
+internal sealed class FixedRandom(double roll) : Random
+{
+    public override double NextDouble() => roll;
+
+    public override int Next(int maxValue) => (int)(roll * maxValue);
 }
 
 public class GameServerTests
@@ -155,7 +168,7 @@ public class GameServerTests
         await host.SendAsync(new HostCommand.Judge(judging.Game.Step, Correct: true));
 
         (await host.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.WrongPhase);
-        host.Received.Select(json => JsonSerializer.Deserialize(json, ProtocolJson.Default.ServerMessage))
+        host.Received.Select(json => ProtocolJson.ReadServerMessage(Encoding.UTF8.GetBytes(json)))
             .OfType<HostSnapshot>().Last().Game.Phase.ShouldBeOfType<PhaseView.FinalJudging>().Judged.Count.ShouldBe(1);
     }
 
