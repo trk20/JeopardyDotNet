@@ -56,7 +56,9 @@ public class HostRulesTests
             new Command.CloseWagers(),
             new Command.CloseAnswers(),
             new Command.Judge(Correct: false),
-            new Command.Judge(Correct: false));
+            new Command.Continue(),
+            new Command.Judge(Correct: false),
+            new Command.Continue());
         over.Rejects(new Command.RemovePlayer(P1, AlsoRemoveTeam: true)).ShouldBe(Rejection.TeamInPlay);
     }
 
@@ -87,7 +89,9 @@ public class HostRulesTests
             new Command.CloseWagers(),
             new Command.CloseAnswers(),
             new Command.Judge(Correct: false),
-            new Command.Judge(Correct: false));
+            new Command.Continue(),
+            new Command.Judge(Correct: false),
+            new Command.Continue());
         Lobby().Rejects(new Command.NewGame()).ShouldBe(Rejection.WrongPhase);
 
         var again = over.Apply(new Command.NewGame());

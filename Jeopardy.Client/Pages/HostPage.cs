@@ -24,6 +24,8 @@ public sealed partial class HostPage
     private readonly Signal<string> stepText = new("100");
     private readonly Signal<bool> confirmingSkip = new(false);
     private readonly Signal<string> ddWagerText = new("");
+    private readonly Signal<int?> confirmingStep = new(null);
+    private long confirmationShownAt;
     private long skipArmedAt;
     private readonly Signal<PlayerId?> confirmingTeamRemoval = new(null);
     private long teamRemovalArmedAt;
@@ -58,10 +60,32 @@ public sealed partial class HostPage
     private bool Advance(Func<int, HostCommand.StepCommand> command)
     {
         if (Game is not { } game) return false;
-        if (DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - session.StepChangedAt < NewButtonsHoldMs) return false;
+        if (IsWithinNewButtonsHold(session.StepChangedAt)) return false;
         Send(command(game.Step));
         return true;
     }
+
+    private bool IsConfirming => confirmingStep.Value is { } step && step == Game?.Step;
+
+    private void AskToConfirm()
+    {
+        if (Game is not { } game || IsWithinNewButtonsHold(session.StepChangedAt)) return;
+        confirmationShownAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        confirmingStep.Value = game.Step;
+    }
+
+    private void CancelConfirmation()
+    {
+        if (!IsWithinNewButtonsHold(confirmationShownAt)) confirmingStep.Value = null;
+    }
+
+    private void Confirm(Action action)
+    {
+        if (!IsWithinNewButtonsHold(confirmationShownAt)) action();
+    }
+
+    private static bool IsWithinNewButtonsHold(long shownAt) =>
+        DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - shownAt < NewButtonsHoldMs;
 
     private void PickClue(ClueRef clue) => Advance(step => new HostCommand.PickClue(step, clue));
 
@@ -133,7 +157,7 @@ public sealed partial class HostPage
         PhaseView.DailyDoubleWager p => p.Team == team,
         PhaseView.DailyDoubleAnswering p => p.Team == team,
         PhaseView.Revealed p => p.Correct?.Team == team || p.DailyDouble?.Team == team,
-        PhaseView.FinalJudging or PhaseView.GameOver => FinalEntries.Any(e => e.Team == team),
+        PhaseView.FinalJudging or PhaseView.FinalVerdict or PhaseView.GameOver => FinalEntries.Any(e => e.Team == team),
         _ => false,
     };
 
@@ -197,6 +221,7 @@ public sealed partial class HostPage
         PhaseView.FinalWagering p => p.Category,
         PhaseView.FinalClue p => p.Category,
         PhaseView.FinalJudging p => p.Category,
+        PhaseView.FinalVerdict p => p.Category,
         _ => null,
     };
 
@@ -215,7 +240,7 @@ public sealed partial class HostPage
         PhaseView.FinalCategory => "Final category",
         PhaseView.FinalWagering => "Final wagers",
         PhaseView.FinalClue => "Final clue",
-        PhaseView.FinalJudging => "Final judging",
+        PhaseView.FinalJudging or PhaseView.FinalVerdict => "Final judging",
         PhaseView.GameOver => "Game over",
         _ => "",
     };
@@ -247,6 +272,8 @@ public sealed partial class HostPage
                 PhaseView.FinalWagering p => "Wagers locked in: " + p.Submitted.Count + " of " + game.Teams.Count + ".",
                 PhaseView.FinalClue p => "Answers in: " + p.Submitted.Count + " of " + game.Teams.Count + ".",
                 PhaseView.FinalJudging p => GameViewExtensions.Sentence("Judge " + game.TeamName(p.Current.Team)),
+                PhaseView.FinalVerdict p => GameViewExtensions.Sentence(
+                    game.TeamName(p.Result.Team) + (p.Result.Correct ? " got it right" : " got it wrong")),
                 PhaseView.GameOver => GameViewExtensions.Sentence(game.WinnerLine()),
                 _ => "",
             };
@@ -261,17 +288,27 @@ public sealed partial class HostPage
         PhaseView.Revealed when Game.Grid?.Categories.All(c => c.Cells.All(cell => cell.Used)) == true => "Go to Final Jeopardy",
         PhaseView.Revealed => "Back to the board",
         PhaseView.FinalCategory => "Open wagers",
+        PhaseView.FinalVerdict { IsLast: true } => "Show the winner",
+        PhaseView.FinalVerdict => "Next answer",
         _ => "Continue",
     };
 
     private IReadOnlyList<FinalEntryView> FinalEntries => Details?.FinalEntries ?? [];
 
+    private string MissingWagersNote =>
+        FinalEntries.Where(e => e.Wager is null).Select(e => Game?.TeamName(e.Team) ?? "").ToList() is { Count: > 0 } missing
+            ? "No wager yet, so $0: " + string.Join(", ", missing)
+            : "Every team has wagered.";
+
+    private string MissingAnswersNote =>
+        FinalEntries.Where(e => e.Answer is null).Select(e => Game?.TeamName(e.Team) ?? "").ToList() is { Count: > 0 } missing
+            ? "No answer yet: " + string.Join(", ", missing)
+            : "Every team has answered.";
+
     private bool IsJudgingNow(FinalEntryView entry) => Game?.Phase is PhaseView.FinalJudging p && p.Current.Team == entry.Team;
 
     private string FinalResult(FinalEntryView entry) =>
-        (Game?.Phase as PhaseView.FinalJudging)?.Judged.FirstOrDefault(r => r.Team == entry.Team) is { } result
+        Phases.FinalResults(Game?.Phase).FirstOrDefault(r => r.Team == entry.Team) is { } result
             ? result.Correct ? "✓" : "✗"
-            : (Game?.Phase as PhaseView.GameOver)?.Results.FirstOrDefault(r => r.Team == entry.Team) is { } final
-                ? final.Correct ? "✓" : "✗"
-                : "";
+            : "";
 }

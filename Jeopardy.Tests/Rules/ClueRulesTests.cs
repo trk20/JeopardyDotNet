@@ -60,6 +60,20 @@ public class ClueRulesTests
     }
 
     [Test]
+    public void Cancelled_buzz_costs_nothing_and_lets_the_same_team_buzz_again()
+    {
+        var game = BuzzersOpen().Apply(
+            new Command.Buzz(P3, T0),
+            new Command.Judge(Correct: false),
+            new Command.Buzz(P1, T0.AddSeconds(1)),
+            new Command.CancelBuzz());
+
+        game.Team(Red).Score.ShouldBe(0);
+        game.Phase.ShouldBeOfType<Phase.BuzzersOpen>().LockedOut.ShouldBe([Blue]);
+        game.Apply(new Command.Buzz(P1, T0.AddSeconds(2))).Phase.ShouldBeOfType<Phase.Answering>().Player.ShouldBe(P1);
+    }
+
+    [Test]
     public void Correct_answer_scores_and_takes_control()
     {
         var game = BuzzersOpen().Apply(new Command.Buzz(P4, T0), new Command.Judge(Correct: true));

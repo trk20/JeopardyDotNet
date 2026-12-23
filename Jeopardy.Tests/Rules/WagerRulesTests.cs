@@ -61,7 +61,7 @@ public class WagerRulesTests
     }
 
     [Test]
-    public void Final_answers_are_judged_from_the_lowest_score_up_and_the_last_one_ends_the_game()
+    public void Final_answers_are_judged_from_the_lowest_score_up_and_each_verdict_stays_until_the_host_continues()
     {
         var game = OnBoard().Apply(
             new Command.AdjustScore(Red, 1000),
@@ -78,7 +78,11 @@ public class WagerRulesTests
         judging.Pending[0].Wager.ShouldBe(0);
         judging.Pending[1].Answer.ShouldBe("guess");
 
-        game = game.Apply(new Command.Judge(Correct: true), new Command.Judge(Correct: false));
+        game = game.Apply(new Command.Judge(Correct: true));
+        game.Rejects(new Command.Judge(Correct: true)).ShouldBe(Rejection.WrongPhase);
+        game = game.Apply(new Command.Continue(), new Command.Judge(Correct: false));
+        game.Rejects(new Command.Judge(Correct: true)).ShouldBe(Rejection.WrongPhase);
+        game = game.Apply(new Command.Continue());
 
         game.Phase.ShouldBeOfType<Phase.GameOver>().Results.Select(r => r.Correct).ShouldBe([true, false]);
         game.Team(Red).Score.ShouldBe(400);

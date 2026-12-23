@@ -5,7 +5,7 @@ namespace Jeopardy.Shared;
 /// <summary>
 /// Public part of the game, which every view receives. 
 /// Holds a clue's correct response once the clue has been revealed. 
-/// The step is the number of the step the game is at: it goes up whenever the phase changes or a Final Jeopardy answer is judged.
+/// The step is the number of the step the game is at: it goes up whenever the phase changes.
 /// </summary>
 public sealed record GameView(
     int Step,
@@ -78,6 +78,14 @@ public abstract record PhaseView
         string Prompt,
         IReadOnlyList<FinalResultView> Judged,
         FinalResponseView Current) : PhaseView;
+
+    /// <summary>Verdict on a team's Final Jeopardy answer, with those of the teams judged before it.</summary>
+    public sealed record FinalVerdict(
+        string Category,
+        string Prompt,
+        IReadOnlyList<FinalResultView> JudgedBefore,
+        FinalResultView Result,
+        bool IsLast) : PhaseView;
 
     public sealed record GameOver(IReadOnlyList<FinalResultView> Results) : PhaseView;
 }

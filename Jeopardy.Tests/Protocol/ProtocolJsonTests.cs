@@ -30,6 +30,7 @@ public class ProtocolJsonTests
         new PhaseView.FinalCategory("Final category"),
         new PhaseView.FinalWagering("Final category", [Blue]),
         new PhaseView.FinalClue("Final category", "Final prompt", []),
+        new PhaseView.FinalVerdict("Space", "First on the Moon.", [], new FinalResultView(Red, "Armstrong", 500, true), IsLast: false),
         new PhaseView.FinalJudging(
             "Final category", "Final prompt", [new FinalResultView(Red, "Ottawa", 300, true)], new FinalResponseView(Blue, "Toronto")),
         new PhaseView.GameOver([new FinalResultView(Red, "Ottawa", 300, true), new FinalResultView(Blue, "Toronto", 50, false)]),
@@ -66,6 +67,7 @@ public class ProtocolJsonTests
         new HostCommand.CloseBuzzers(5),
         new HostCommand.EnterDailyDoubleWager(6, 900),
         new HostCommand.Judge(7, true),
+        new HostCommand.CancelBuzz(8),
         new HostCommand.SkipToFinal(8),
         new HostCommand.CloseWagers(9),
         new HostCommand.CloseAnswers(10),

@@ -20,10 +20,13 @@
   </ItemGroup>
   <ItemGroup>
     <NetWasmJavaScriptModule Include="Interop\browser.mjs" Module="jeopardy.browser" />
+    <NetWasmJavaScriptModule Include="Interop\sounds.mjs" Module="jeopardy.sounds" />
   </ItemGroup>
   <ItemGroup>
     <!-- index.html, app.mjs and the styles, at the root of the published app. -->
     <Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" Link="%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- gitignored - fresh clones are silent until local sounds are added -->
+    <Content Include="local-sounds\*.mp3" CopyToPublishDirectory="PreserveNewest" Link="sounds\%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- No prerendering: every page opens a WebSocket and reads localStorage, which the Node prerenderer doesn't have,
        and a page shows nothing useful until the first snapshot arrives anyway. -->

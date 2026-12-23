@@ -23,13 +23,8 @@ public static class GameRules
     public static Result<GameState, Rejection> Apply(GameState game, Command command)
     {
         if (!ApplyCommand(game, command).TryGetValue(out var next, out var rejection)) return rejection;
-        return MovesOn(game.Phase, next.Phase) ? next with { Step = game.Step + 1 } : next;
+        return game.Phase.GetType() != next.Phase.GetType() ? next with { Step = game.Step + 1 } : next;
     }
-
-    // The host's buttons change with the phase and with each Final Jeopardy answer judged.
-    private static bool MovesOn(Phase before, Phase after) =>
-        before.GetType() != after.GetType()
-        || (before, after) is (Phase.FinalJudging b, Phase.FinalJudging a) && a.Pending.Count != b.Pending.Count;
 
     private static Result<GameState, Rejection> ApplyCommand(GameState game, Command command) => command switch
     {
@@ -49,6 +44,7 @@ public static class GameRules
         Command.OpenBuzzers => OpenBuzzers(game),
         Command.CloseBuzzers => CloseBuzzers(game),
         Command.Judge c => Judge(game, c),
+        Command.CancelBuzz => CancelBuzz(game),
         Command.SkipToFinal => SkipToFinal(game),
         Command.CloseWagers => CloseWagers(game),
         Command.CloseAnswers => CloseAnswers(game),
@@ -189,6 +185,7 @@ public static class GameRules
         Phase.DailyDoubleAnswering p => p.Team == team,
         Phase.Revealed p => p.Correct?.Team == team || p.DailyDouble?.Team == team,
         Phase.FinalJudging p => p.Pending.Exists(e => e.Team == team) || p.Judged.Exists(r => r.Entry.Team == team),
+        Phase.FinalVerdict p => p.Pending.Exists(e => e.Team == team) || p.Judged.Exists(r => r.Entry.Team == team),
         Phase.GameOver p => p.Results.Exists(r => r.Entry.Team == team),
         _ => false,
     };
@@ -229,6 +226,8 @@ public static class GameRules
         Phase.Revealed when game.UsedClues.Count < game.Board.ClueCount => game with { Phase = new Phase.Board() },
         Phase.Revealed => game with { Phase = new Phase.FinalCategory() },
         Phase.FinalCategory => game with { Phase = new Phase.FinalWagering(ImmutableDictionary<TeamId, int>.Empty) },
+        Phase.FinalVerdict { Pending.IsEmpty: true } p => game with { Phase = new Phase.GameOver(p.Judged) },
+        Phase.FinalVerdict p => game with { Phase = new Phase.FinalJudging(p.Pending, p.Judged) },
         _ => Rejection.WrongPhase,
     };
 
@@ -298,6 +297,12 @@ public static class GameRules
         _ => Rejection.WrongPhase,
     };
 
+    private static Result<GameState, Rejection> CancelBuzz(GameState game) => game.Phase switch
+    {
+        Phase.Answering p => game with { Phase = new Phase.BuzzersOpen(p.Clue, p.LockedOut) },
+        _ => Rejection.WrongPhase,
+    };
+
     private static GameState JudgeBuzzedAnswer(GameState game, Phase.Answering p, bool correct)
     {
         var team = game.FindTeam(p.Team)!;
@@ -336,8 +341,7 @@ public static class GameRules
         var score = correct ? team.Score + entry.Wager : team.Score - entry.Wager;
         var judged = p.Judged.Add(new FinalResult(entry, correct));
         var pending = p.Pending.RemoveAt(0);
-        Phase next = pending.IsEmpty ? new Phase.GameOver(judged) : new Phase.FinalJudging(pending, judged);
-        return game.WithTeam(team with { Score = score }) with { Phase = next };
+        return game.WithTeam(team with { Score = score }) with { Phase = new Phase.FinalVerdict(pending, judged) };
     }
 
     private static Result<GameState, Rejection> SubmitWager(GameState game, Command.SubmitWager c)

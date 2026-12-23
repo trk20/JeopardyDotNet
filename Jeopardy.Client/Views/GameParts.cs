@@ -35,5 +35,5 @@ public static class GameParts
     };
 
     public static Element CorrectResponse(Func<string> answer) =>
-        P(Class("clue-answer"), Span(Class("clue-answer-label"), "Correct response"), " ", Text(answer));
+        P(Class("clue-answer"), Style(() => $"--length: {answer().Length}"), Span(Class("clue-answer-label"), "Correct response"), " ", Text(answer));
 }

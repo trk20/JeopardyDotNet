@@ -6,7 +6,7 @@ namespace Jeopardy.Server.Game;
 /// <summary>
 /// Whole state of the game. The board is the one the host has chosen, which starts as the first in the catalog.
 /// Control is the team that picks the next clue. It and the Daily Double are set when the game starts. The step goes up
-/// whenever the phase changes or a Final Jeopardy answer is judged.
+/// whenever the phase changes.
 /// </summary>
 public sealed record GameState(
     int Step,
@@ -85,6 +85,9 @@ public abstract record Phase
 
     /// <summary>Final Jeopardy entries being judged, the next one first.</summary>
     public sealed record FinalJudging(ImmutableList<FinalEntry> Pending, ImmutableList<FinalResult> Judged) : Phase;
+
+    /// <summary>Verdict on a Final Jeopardy entry, which is the last one in the judged entries.</summary>
+    public sealed record FinalVerdict(ImmutableList<FinalEntry> Pending, ImmutableList<FinalResult> Judged) : Phase;
 
     public sealed record GameOver(ImmutableList<FinalResult> Results) : Phase;
 }

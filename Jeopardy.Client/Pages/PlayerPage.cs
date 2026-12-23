@@ -109,7 +109,7 @@ public sealed partial class PlayerPage
         null => PlayerScreen.Connecting,
         { You: null } => PlayerScreen.Join,
         { You.Team: null, Game.Phase: PhaseView.GameOver } => PlayerScreen.GameOver,
-        { You.Team: null, Game.Phase: PhaseView.FinalJudging } => PlayerScreen.Results,
+        { You.Team: null, Game.Phase: PhaseView.FinalJudging or PhaseView.FinalVerdict } => PlayerScreen.Results,
         { You.Team: null } or { Game.Phase: PhaseView.Lobby } => PlayerScreen.Teams,
         _ => snapshot.Game.Phase switch
         {

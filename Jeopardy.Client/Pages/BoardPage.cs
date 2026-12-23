@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Jeopardy.Client.Components;
+using Jeopardy.Client.Interop;
 using Jeopardy.Client.Sessions;
 using Jeopardy.Client.Views;
 using Jeopardy.Shared;
@@ -32,6 +33,7 @@ public sealed class BoardPage : Component
 
     private ServerAddress server = null!;
     private BoardSession session = null!;
+    private BoardSounds sounds = null!;
     private Computed<TvScreen> screen = null!;
 
     protected override Node Build()
@@ -39,14 +41,21 @@ public sealed class BoardPage : Component
         server = Inject<ServerAddress>();
         session = new BoardSession(server);
         OnCleanup(session.Dispose);
+        sounds = new BoardSounds();
+        OnCleanup(sounds.Dispose);
+        _ = new Effect(() => sounds.Follow(Game));
         screen = new Computed<TvScreen>(() => ScreenFor(session.Snapshot.Value?.Game.Phase));
 
         return Div(Class("tv"),
             new LinkBanner { Status = new(() => session.Status.Value) },
+            When(() => sounds.IsBlocked.Value && screen.Value is not TvScreen.Lobby, () => SoundPrompt("tv-sound-hint")),
             Main(Class("tv-main"), Switch(() => screen.Value, ScreenView)),
+            When(() => sounds.IsBlocked.Value && screen.Value is TvScreen.Lobby, () => SoundPrompt("tv-sound-banner")),
             When(() => screen.Value is not (TvScreen.Connecting or TvScreen.Lobby or TvScreen.GameOver),
                 () => Footer(Class("tv-footer"), new Scoreboard { Game = new(() => Game), Changes = new(() => session.ScoreChanges.Value) })));
     }
+
+    private static Element SoundPrompt(string style) => P(Class(style), "Click anywhere to turn on sound");
 
     private static TvScreen ScreenFor(PhaseView? phase) => phase switch
     {
@@ -57,7 +66,7 @@ public sealed class BoardPage : Component
         PhaseView.DailyDoubleWager => TvScreen.DailyDouble,
         PhaseView.FinalCategory or PhaseView.FinalWagering => TvScreen.FinalCategory,
         PhaseView.FinalClue => TvScreen.FinalClue,
-        PhaseView.FinalJudging => TvScreen.FinalJudging,
+        PhaseView.FinalJudging or PhaseView.FinalVerdict => TvScreen.FinalJudging,
         PhaseView.GameOver => TvScreen.GameOver,
         _ => TvScreen.Clue,
     };
@@ -153,9 +162,17 @@ public sealed class BoardPage : Component
             P(Class("tv-clue-meta"), Text(() => "Final Jeopardy! · " + FinalCategory)),
             ClueText());
 
-    private FinalResponseView? CurrentResponse => (Game?.Phase as PhaseView.FinalJudging)?.Current;
+    private FinalResultView? Verdict => (Game?.Phase as PhaseView.FinalVerdict)?.Result;
 
-    private IReadOnlyList<FinalResultView> JudgedResponses => (Game?.Phase as PhaseView.FinalJudging)?.Judged ?? [];
+    private FinalResponseView? ShownResponse =>
+        Verdict is { } verdict ? new(verdict.Team, verdict.Answer) : (Game?.Phase as PhaseView.FinalJudging)?.Current;
+
+    private static string VerdictClass(FinalResultView result) => result.Correct ? "correct" : "wrong";
+
+    private static string WagerOutcome(FinalResultView result) => SignedDollars(result.Correct ? result.Wager : -result.Wager);
+
+    private IReadOnlyList<FinalResultView> EarlierVerdicts =>
+        Phases.FinalResults(Game?.Phase).Where(r => r.Team != ShownResponse?.Team).ToList();
 
     private static string ResponseText(string? answer) => string.IsNullOrWhiteSpace(answer) ? "(no answer)" : answer;
 
@@ -163,17 +180,19 @@ public sealed class BoardPage : Component
         Div(Class("tv-final"),
             P(Class("tv-clue-meta"), "Final Jeopardy!"),
             P(Class("tv-final-prompt"), Text(() => Phases.Prompt(Game?.Phase))),
-            Div(Classes(() => "tv-response", () => Game?.TeamColour(CurrentResponse?.Team)),
-                P(Class("tv-response-team"), Text(() => Game?.TeamName(CurrentResponse?.Team) ?? "")),
-                P(Classes(() => "tv-response-answer", () => LengthClass(ResponseText(CurrentResponse?.Answer), 24, 70)),
-                    Text(() => ResponseText(CurrentResponse?.Answer)))),
-            Ul(Class("tv-judged"), EachInPlace(() => JudgedResponses, r => r.Team, JudgedRow)));
+            Div(Classes(() => "tv-response", () => Game?.TeamColour(ShownResponse?.Team), () => Verdict is { } v ? VerdictClass(v) : null),
+                P(Class("tv-response-team"), Text(() => Game?.TeamName(ShownResponse?.Team) ?? "")),
+                P(Classes(() => "tv-response-answer", () => LengthClass(ResponseText(ShownResponse?.Answer), 24, 70)),
+                    Text(() => ResponseText(ShownResponse?.Answer))),
+                When(() => Verdict is not null, () => P(Class("tv-response-verdict"),
+                    Text(() => Verdict is { } v ? (v.Correct ? "Correct! " : "Incorrect ") + WagerOutcome(v) : "")))),
+            Ul(Class("tv-judged"), EachInPlace(() => EarlierVerdicts, r => r.Team, JudgedRow)));
 
     private Element JudgedRow(Func<FinalResultView> result) =>
-        Li(Classes(() => "tv-judged-row", () => Game?.TeamColour(result().Team), () => result().Correct ? "correct" : "wrong"),
+        Li(Classes(() => "tv-judged-row", () => Game?.TeamColour(result().Team), () => VerdictClass(result())),
             Span(Class("tv-judged-team"), Text(() => Game?.TeamName(result().Team) ?? "")),
             Span(Class("tv-judged-answer"), Text(() => ResponseText(result().Answer))),
-            Span(Class("tv-judged-wager"), Text(() => SignedDollars(result().Correct ? result().Wager : -result().Wager))));
+            Span(Class("tv-judged-wager"), Text(() => WagerOutcome(result()))));
 
     private string WinnerLine => Game?.WinnerLine() ?? "";
 

@@ -194,6 +194,7 @@ public static class Phases
         PhaseView.Revealed p => p.Prompt,
         PhaseView.FinalClue p => p.Prompt,
         PhaseView.FinalJudging p => p.Prompt,
+        PhaseView.FinalVerdict p => p.Prompt,
         _ => "",
     };
 
@@ -209,6 +210,14 @@ public static class Phases
     {
         PhaseView.BuzzersOpen p => p.LockedOut,
         PhaseView.Answering p => p.LockedOut,
+        _ => [],
+    };
+
+    public static IReadOnlyList<FinalResultView> FinalResults(PhaseView? phase) => phase switch
+    {
+        PhaseView.FinalJudging p => p.Judged,
+        PhaseView.FinalVerdict p => [.. p.JudgedBefore, p.Result],
+        PhaseView.GameOver p => p.Results,
         _ => [],
     };
 

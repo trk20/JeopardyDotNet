@@ -83,6 +83,12 @@ public static class Projection
                 board.Final.Prompt,
                 [.. p.Judged.Select(ResultView)],
                 new FinalResponseView(p.Pending[0].Team, p.Pending[0].Answer)),
+            Phase.FinalVerdict p => new PhaseView.FinalVerdict(
+                board.Final.Category,
+                board.Final.Prompt,
+                [.. p.Judged.SkipLast(1).Select(ResultView)],
+                ResultView(p.Judged[^1]),
+                IsLast: p.Pending.IsEmpty),
             Phase.GameOver p => new PhaseView.GameOver([.. p.Results.Select(ResultView)]),
             _ => throw new ArgumentOutOfRangeException(nameof(game), game.Phase, "Unknown phase."),
         };
@@ -109,16 +115,21 @@ public static class Projection
     };
 
     private static bool IsFinal(Phase phase) =>
-        phase is Phase.FinalCategory or Phase.FinalWagering or Phase.FinalClue or Phase.FinalJudging or Phase.GameOver;
+        phase is Phase.FinalCategory or Phase.FinalWagering or Phase.FinalClue or Phase.FinalJudging
+            or Phase.FinalVerdict or Phase.GameOver;
 
     private static List<FinalEntryView> FinalEntries(GameState game) => game.Phase switch
     {
         Phase.FinalWagering p => [.. game.Teams.Select(t => new FinalEntryView(t.Id, Wager(p.Wagers, t.Id), null))],
         Phase.FinalClue p => [.. game.Teams.Select(t => new FinalEntryView(t.Id, Wager(p.Wagers, t.Id), p.Answers.GetValueOrDefault(t.Id)))],
-        Phase.FinalJudging p => [.. p.Judged.Select(r => r.Entry).Concat(p.Pending).Select(e => new FinalEntryView(e.Team, e.Wager, e.Answer))],
+        Phase.FinalJudging p => FinalEntries(p.Judged, p.Pending),
+        Phase.FinalVerdict p => FinalEntries(p.Judged, p.Pending),
         Phase.GameOver p => [.. p.Results.Select(r => new FinalEntryView(r.Entry.Team, r.Entry.Wager, r.Entry.Answer))],
         _ => [],
     };
+
+    private static List<FinalEntryView> FinalEntries(IEnumerable<FinalResult> judged, IEnumerable<FinalEntry> pending) =>
+        [.. judged.Select(r => r.Entry).Concat(pending).Select(e => new FinalEntryView(e.Team, e.Wager, e.Answer))];
 
     private static (int? Wager, string? Answer) Submission(Phase phase, TeamId team) => phase switch
     {

@@ -185,6 +185,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
         HostCommand.CloseBuzzers => new Command.CloseBuzzers(),
         HostCommand.EnterDailyDoubleWager c => new Command.HostDailyDoubleWager(c.Amount),
         HostCommand.Judge c => new Command.Judge(c.Correct),
+        HostCommand.CancelBuzz => new Command.CancelBuzz(),
         HostCommand.SkipToFinal => new Command.SkipToFinal(),
         HostCommand.CloseWagers => new Command.CloseWagers(),
         HostCommand.CloseAnswers => new Command.CloseAnswers(),

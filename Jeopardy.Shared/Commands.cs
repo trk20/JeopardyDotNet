@@ -54,6 +54,9 @@ public abstract record HostCommand
     /// <summary>Verdict on the answer being given: a buzzed-in answer, a Daily Double or the next Final Jeopardy answer.</summary>
     public sealed record Judge(int Step, bool Correct) : StepCommand(Step);
 
+    /// <summary>Take back an accidental buzz, without a penalty, and open buzzers again.</summary>
+    public sealed record CancelBuzz(int Step) : StepCommand(Step);
+
     public sealed record SkipToFinal(int Step) : StepCommand(Step);
 
     public sealed record CloseWagers(int Step) : StepCommand(Step);

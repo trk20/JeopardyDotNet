@@ -42,6 +42,8 @@ public abstract record Command
 
     public sealed record Judge(bool Correct) : Command;
 
+    public sealed record CancelBuzz : Command;
+
     public sealed record SkipToFinal : Command;
 
     public sealed record CloseWagers : Command;

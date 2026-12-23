@@ -86,7 +86,8 @@ public sealed partial class HostPage : Component
     private static HostAction ActionFor(PhaseView? phase) => phase switch
     {
         PhaseView.Lobby => HostAction.StartGame,
-        PhaseView.FirstPickDraw or PhaseView.ClueSelected or PhaseView.Revealed or PhaseView.FinalCategory => HostAction.Continue,
+        PhaseView.FirstPickDraw or PhaseView.ClueSelected or PhaseView.Revealed or PhaseView.FinalCategory
+            or PhaseView.FinalVerdict => HostAction.Continue,
         PhaseView.Board => HostAction.SkipToFinal,
         PhaseView.DailyDoubleWager => HostAction.EnterDailyDoubleWager,
         PhaseView.Reading => HostAction.OpenBuzzers,
@@ -104,14 +105,14 @@ public sealed partial class HostPage : Component
         HostAction.Continue => AdvanceButton("btn btn-primary btn-big", Text(() => ContinueLabel), step => new HostCommand.Continue(step)),
         HostAction.SkipToFinal => Button(Type("button"), Class("btn btn-danger"), OnClick(SkipToFinal),
             Text(() => confirmingSkip.Value ? "Tap again to skip to Final Jeopardy" : "Skip to Final Jeopardy")),
-        HostAction.EnterDailyDoubleWager => DailyDoubleWagerForm(),
+        HostAction.EnterDailyDoubleWager => DailyDoubleWagerEntry(),
         HostAction.OpenBuzzers => AdvanceButton("btn btn-primary btn-big", "Open buzzers", step => new HostCommand.OpenBuzzers(step)),
         HostAction.CloseBuzzers => AdvanceButton("btn btn-big", "Close buzzers (nobody)", step => new HostCommand.CloseBuzzers(step)),
-        HostAction.Judge => Div(Class("row"),
-            AdvanceButton("btn btn-success btn-big", "Correct", step => new HostCommand.Judge(step, true)),
-            AdvanceButton("btn btn-danger btn-big", "Incorrect", step => new HostCommand.Judge(step, false))),
-        HostAction.CloseWagers => AdvanceButton("btn btn-primary btn-big", "Close wagers and show the clue", step => new HostCommand.CloseWagers(step)),
-        HostAction.CloseAnswers => AdvanceButton("btn btn-primary btn-big", "Close answers", step => new HostCommand.CloseAnswers(step)),
+        HostAction.Judge => JudgeButtons(),
+        HostAction.CloseWagers => ConfirmedAdvanceButton("Close wagers and show the clue", () => MissingWagersNote, "Keep wagers open",
+            step => new HostCommand.CloseWagers(step)),
+        HostAction.CloseAnswers => ConfirmedAdvanceButton("Close answers", () => MissingAnswersNote, "Keep answers open",
+            step => new HostCommand.CloseAnswers(step)),
         HostAction.NewGame => AdvanceButton("btn btn-primary btn-big", "New game with the same teams", step => new HostCommand.NewGame(step)),
         _ => Text(""),
     };
@@ -119,8 +120,36 @@ public sealed partial class HostPage : Component
     private Element AdvanceButton(string classes, Content label, Func<int, HostCommand.StepCommand> command) =>
         Button(Type("button"), Class(classes), OnClick(() => Advance(command)), label);
 
+    private Element JudgeButtons() =>
+        Div(Class("host-choices"),
+            Div(Class("row"),
+                AdvanceButton("btn btn-success btn-big", "Correct", step => new HostCommand.Judge(step, true)),
+                AdvanceButton("btn btn-danger btn-big", "Incorrect", step => new HostCommand.Judge(step, false))),
+            When(() => Game?.Phase is PhaseView.Answering,
+                () => AdvanceButton("btn", "Accidental buzz: reopen buzzers", step => new HostCommand.CancelBuzz(step))));
+
+    private Element ConfirmedAdvanceButton(string label, Func<string> note, string keepOpenLabel, Func<int, HostCommand.StepCommand> command) =>
+        Div(When(() => IsConfirming,
+            () => ConfirmationButtons(note, keepOpenLabel, () => label, () => Advance(command)),
+            () => Button(Type("button"), Class("btn btn-primary btn-big"), OnClick(AskToConfirm), label)));
+
+    // Cancel takes the place of the button that asked, so that pressing it repeatedly can't confirm.
+    private Element ConfirmationButtons(Func<string> note, string cancelLabel, Func<string> confirmLabel, Action confirm) =>
+        Div(Class("host-choices"),
+            Button(Type("button"), Class("btn btn-big"), OnClick(CancelConfirmation), cancelLabel),
+            P(Class("form-note"), Text(note)),
+            Button(Type("button"), Class("btn btn-danger btn-big"), OnClick(() => Confirm(confirm)), Text(confirmLabel)));
+
+    private string DailyDoubleTeamName => Game?.Phase is PhaseView.DailyDoubleWager p ? Game.TeamName(p.Team) : "";
+
+    private Element DailyDoubleWagerEntry() =>
+        Div(When(() => IsConfirming && DailyDoubleWager is not null,
+            () => ConfirmationButtons(() => "Wagers can't be changed once they're in.", "Go back",
+                () => "Wager " + Dollars(DailyDoubleWager ?? 0) + " for " + DailyDoubleTeamName, EnterDailyDoubleWager),
+            DailyDoubleWagerForm));
+
     private Element DailyDoubleWagerForm() =>
-        Form(Class("row"), Submit(EnterDailyDoubleWager),
+        Form(Class("row"), Submit(AskToConfirm),
             NumberField(ddWagerText,
                 Classes(() => "field", () => DailyDoubleWager is null && ddWagerText.Value.Trim().Length > 0 ? "invalid" : null),
                 Attr("min", "0"), Attr("max", () => DailyDoubleWagerLimit.ToString(CultureInfo.InvariantCulture)),

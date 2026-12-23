@@ -97,7 +97,9 @@ public class GameServerTests
         var judging = await host.AdvanceAsync(step => new HostCommand.CloseAnswers(step));
         ((PhaseView.FinalJudging)judging.Game.Phase).Current.Team.ShouldBe(first);
         await host.AdvanceAsync(step => new HostCommand.Judge(step, Correct: true));
+        await host.AdvanceAsync(step => new HostCommand.Continue(step));
         await host.AdvanceAsync(step => new HostCommand.Judge(step, Correct: false));
+        await host.AdvanceAsync(step => new HostCommand.Continue(step));
 
         var over = await board.NextAsync<BoardSnapshot>(s => s.Game.Phase is PhaseView.GameOver);
         over.Game.Teams.Single(t => t.Id == first).Score.ShouldBe(firstBeforeFinal + 500);
@@ -163,8 +165,9 @@ public class GameServerTests
         await host.AdvanceAsync(step => new HostCommand.CloseWagers(step));
         var judging = await host.AdvanceAsync(step => new HostCommand.CloseAnswers(step));
 
-        // A double click: both judge the first team, so the second must not judge the next one.
+        // A late second click on "Correct" for the first team must not judge the next one.
         await host.SendAsync(new HostCommand.Judge(judging.Game.Step, Correct: true));
+        await host.SendAsync(new HostCommand.Continue(judging.Game.Step + 1));
         await host.SendAsync(new HostCommand.Judge(judging.Game.Step, Correct: true));
 
         (await host.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.WrongPhase);
