@@ -4,7 +4,6 @@ using Grpc.Core;
 using Jeopardy.Shared;
 using MagicOnion;
 using MagicOnion.Client;
-using MagicOnion.Serialization.MessagePack;
 using MessagePack;
 using NetWasm.UI;
 using NetWasm.UI.Reactive;
@@ -123,7 +122,7 @@ public sealed class GameLink<THub> : IDisposable where THub : class, IStreamingH
             var options = new StreamingHubClientOptions(
                     host: null,
                     new CallOptions(headers),
-                    MessagePackMagicOnionSerializerProvider.Default.WithOptions(MessagePackSerializerOptions.DefaultAot),
+                    new SpanMessagePackSerializer(MessagePackSerializerOptions.DefaultAot),
                     logger: this)
                 .WithServerHeartbeatReceived(_ => WhileCurrent(() => link.RestartSilenceLimit(SilenceLimitMs)));
             try
