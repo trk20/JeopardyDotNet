@@ -41,7 +41,7 @@ public static class GameViewExtensions
 
     public static string SignedDollars(int value) => (value switch { < 0 => Minus + "$", 0 => "$", _ => Plus + "$" }) + Magnitude(value);
 
-    // Signs with a word joiner, so that a line can't break between the sign and the "$" that follows.
+    // Line shouldn't break between the sign and the following "$".
     private const string Minus = "-\u2060";
     private const string Plus = "+\u2060";
 
@@ -51,7 +51,7 @@ public static class GameViewExtensions
     // Widened first, because the magnitude of int.MinValue doesn't fit in an int.
     private static string Magnitude(int value) => Math.Abs((long)value).ToString("N0", CultureInfo.InvariantCulture);
 
-    /// <summary>Returns "long" or "very-long" for text that needs smaller type to fit, or else an empty string.</summary>
+    /// <summary>Returns "long" or "very-long" for text that needs smaller type to fit. Empty otherwise.</summary>
     public static string LengthClass(string text, int longFrom, int veryLongFrom) =>
         text.Length >= veryLongFrom ? "very-long" : text.Length >= longFrom ? "long" : "";
 
@@ -65,7 +65,7 @@ public static class GameViewExtensions
     public static IReadOnlyList<Placing> Placings(this GameView game)
     {
         var standings = game.Standings();
-        return standings.Select(t => new Placing(standings.Count(other => other.Score > t.Score) + 1, t)).ToList();
+        return [.. standings.Select(t => new Placing(standings.Count(other => other.Score > t.Score) + 1, t))];
     }
 }
 
@@ -91,7 +91,7 @@ public static class TeamColours
 
     public static string ClassOf(TeamColour colour) => "team-" + NameOf(colour);
 
-    /// <summary>Returns the first free colour that the team's name mentions, or else the first free colour.</summary>
+    /// <summary>Returns the first free colour normally, or the first free colour mentioned in the team's name if any.</summary>
     public static TeamColour? Suggest(string teamName, IReadOnlyCollection<TeamColour> taken)
     {
         var words = teamName.ToLowerInvariant().Split(' ', '-', '_', '.', ',', '!', '\'', '&');
@@ -106,16 +106,16 @@ public static class TeamColours
 }
 
 /// <summary>
-/// Change in a team's score, numbered so that two equal changes in a row still count as different. The time is in
-/// Unix milliseconds.
+/// Change in a team's score, numbered so that two equal changes in a row still count as different. 
+/// Time in Unix milliseconds.
 /// </summary>
 public sealed record ScoreChange(int Delta, int Number, long At);
 
 public static class ScoreChanges
 {
     /// <summary>
-    /// Returns how much each team's score moved between two snapshots, for the teams whose score moved. Scores that a
-    /// new game resets aren't moves.
+    /// Returns how much each team's score moved between two snapshots, for the teams whose score moved. 
+    /// Scores reset in a new game aren't counted.
     /// </summary>
     public static IReadOnlyList<(TeamId Team, int Delta)> Between(GameView? before, GameView after) =>
         before is null || (before.Phase, after.Phase) is (PhaseView.GameOver, PhaseView.Lobby)
@@ -177,7 +177,7 @@ public static class Phases
         _ => null,
     };
 
-    /// <summary>Returns what the clue is worth: the wager once a Daily Double has one, or else its value.</summary>
+    /// <summary>Returns what the clue is worth: the wager once a Daily Double has one, otherwise just its value.</summary>
     public static string ClueValue(PhaseView? phase) => phase switch
     {
         PhaseView.DailyDoubleAnswering p => "Daily Double · " + GameViewExtensions.Dollars(p.Wager),
@@ -198,7 +198,7 @@ public static class Phases
         _ => "",
     };
 
-    /// <summary>Returns the player who picked the clue on screen or is answering it, or null when there is none.</summary>
+    /// <summary>Returns the player who picked the clue on screen or is answering it when applicable.</summary>
     public static PlayerId? PlayerInPlay(PhaseView? phase) => phase switch
     {
         PhaseView.ClueSelected p => p.SelectedBy,
@@ -268,7 +268,7 @@ public static class Rejections
         Rejection.AnswerTooLong => "Answers can only be up to 200 characters.",
         Rejection.AnswerRequired => "Type an answer first.",
         Rejection.UnknownColour => "You entered a colour you shouldn't be able to enter.",
-        Rejection.ScoreOutOfRange => "Scores can't go past $1,000,000 either way (something is wack).",
+        Rejection.ScoreOutOfRange => "Scores can't go past $1,000,000 either way (what's going on?).",
         Rejection.OnlyTeamMember => "Removing a team's only player would remove that team too.",
         Rejection.PlayerInPlay => "That player is picking or answering right now.",
         Rejection.TeamInPlay => "That team is picking, answering, or in the results right now.",

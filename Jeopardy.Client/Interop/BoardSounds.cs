@@ -6,15 +6,14 @@ using NetWasm.UI.Reactive;
 
 namespace Jeopardy.Client.Interop;
 
-/// <summary>Player of the board's music and sound effects, which follow the game.</summary>
+/// <summary>The player for the board's sound effects and music (theme, first pick roll, etc).</summary>
 public sealed class BoardSounds : IDisposable
 {
     private sealed record Sound(string FileName);
 
     private static readonly Sound Think = new("think");
 
-    // 64 beats of think.mp3, from just before the first to just before the closing hits, so the beat carries on
-    // across the loop. Another recording needs its own times.
+    // Ad-hoc fix for think.mp3 loop: play 64 beats and loop without finishing the track
     private const double ThinkLoopStartSeconds = 0.105;
     private const double ThinkLoopEndSeconds = 29.266;
 

@@ -6,7 +6,7 @@ namespace Jeopardy.Server.Boards;
 
 public static class BoardCatalog
 {
-    /// <summary>Finds every board in the assembly, sorted by title. The first one is chosen until the host picks another.</summary>
+    /// <summary>Find all boards in the assembly sorted by title. </summary>
     public static ImmutableArray<BoardDefinition> FindBoards(Assembly assembly)
     {
         ImmutableArray<BoardDefinition> boards =

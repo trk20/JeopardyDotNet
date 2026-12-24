@@ -35,8 +35,7 @@ public sealed class FinalStandings : Component
 
     private IReadOnlyList<Placing> Placings => Game.Value?.Placings() ?? [];
 
-    // Every team placed 1st to 3rd stands on the podium, ties included. The best place stands in the middle and the
-    // rest go alternately left and right of it, as on a real winners' podium: 2nd, 1st, 3rd.
+    // The podium for the teams from 1st to 3rd (including ties). 
     private IReadOnlyList<Placing> PodiumOrder
     {
         get

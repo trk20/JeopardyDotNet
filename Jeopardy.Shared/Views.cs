@@ -4,9 +4,9 @@ using MessagePack;
 namespace Jeopardy.Shared;
 
 /// <summary>
-/// Public part of the game, which every view receives. 
+/// The public part of the game received by every view. 
 /// Holds a clue's correct response once the clue has been revealed. 
-/// The step is the number of the step the game is at: it goes up whenever the phase changes.
+/// The step is the number of the step the game is at and increments when the phase changes.
 /// </summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record GameView(
@@ -24,7 +24,7 @@ public sealed record TeamView(TeamId Id, string Name, TeamColour Colour, int Sco
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record PlayerView(PlayerId Id, string Name, bool Connected);
 
-/// <summary>Clue values by category. Left out until the game starts so categories are hidden in the lobby.</summary>
+/// <summary>All the clue values by category. Left out until the game starts so categories are hidden while in the lobby.</summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record BoardGrid(IReadOnlyList<CategoryView> Categories);
 
@@ -37,18 +37,18 @@ public sealed record CellView(ClueRef Ref, int Value, bool Used);
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record ClueInfo(ClueRef Ref, string Category, int Value);
 
-/// <summary>Wager that a team placed on a Daily Double.</summary>
+/// <summary>The wager placed by a team on a Daily Double.</summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record TeamWager(TeamId Team, int Amount);
 
-/// <summary>Team that answered a clue, with the player who buzzed in. The player is null for a Daily Double, which the whole team answers.</summary>
+/// <summary>The team that answered a clue, with the player who buzzed in. The player is null for a Daily Double because it's answered by the whole team.</summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record Answerer(TeamId Team, PlayerId? Player);
 
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record FinalResultView(TeamId Team, string Answer, int Wager, bool Correct);
 
-/// <summary>Final Jeopardy answer that is about to be judged. Its wager is shown once it has been judged.</summary>
+/// <summary>The Final Jeopardy answer that is about to be judged. Its wager is shown once judged.</summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record FinalResponseView(TeamId Team, string Answer);
 
@@ -80,7 +80,7 @@ public abstract record PhaseView
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record Board : PhaseView;
 
-    /// <summary>Clue that a player picked, or that the host picked when there's no player.</summary>
+    /// <summary>The clue that a player picked, or null if it was chosen by the host.</summary>
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record ClueSelected(ClueInfo Clue, PlayerId? SelectedBy) : PhaseView;
 
@@ -100,7 +100,7 @@ public abstract record PhaseView
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record DailyDoubleAnswering(ClueInfo Clue, string Prompt, TeamId Team, int Wager) : PhaseView;
 
-    /// <summary>Clue with its correct response. The Daily Double wager is set when the clue was a Daily Double.</summary>
+    /// <summary>The clue with its correct response. The Daily Double wager is set when the clue was a Daily Double.</summary>
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record Revealed(ClueInfo Clue, string Prompt, string Answer, Answerer? Correct, TeamWager? DailyDouble)
         : PhaseView;
@@ -121,7 +121,7 @@ public abstract record PhaseView
         IReadOnlyList<FinalResultView> Judged,
         FinalResponseView Current) : PhaseView;
 
-    /// <summary>Verdict on a team's Final Jeopardy answer, with those of the teams judged before it.</summary>
+    /// <summary>The verdict on a team's Final Jeopardy answer and verdict of the teams already judged.</summary>
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record FinalVerdict(
         string Category,
@@ -135,7 +135,7 @@ public abstract record PhaseView
 }
 
 /// <summary>
-/// What only the host sees: the board choice, the clue in play with its answer and every team's Final Jeopardy entry.
+/// Details that only the host can see: the board choice, the clue in play with its answer and every team's Final Jeopardy entry.
 /// </summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record HostDetails(
@@ -149,11 +149,11 @@ public sealed record HostDetails(
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record BoardOption(string Id, string Title);
 
-/// <summary>Team's Final Jeopardy entry as far as it has been submitted.</summary>
+/// <summary>The team's Final Jeopardy entry as far as it has been submitted.</summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record FinalEntryView(TeamId Team, int? Wager, string? Answer);
 
-/// <summary>Player's own seat. The wager limit is set while the player's team can wager.</summary>
+/// <summary>The player's seat. The wager limit is set while the player's team can wager.</summary>
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record PlayerSeat(
     PlayerId Id,

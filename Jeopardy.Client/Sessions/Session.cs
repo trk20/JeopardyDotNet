@@ -14,7 +14,7 @@ public sealed record ServerAddress(string Origin, string JoinAddress);
 public sealed record Notice(Rejection Reason, int Number);
 
 /// <summary>
-/// Connection of a view to the game.
+/// The connection for a client's view of the game.
 /// Includes the latest snapshot for its role, the teams' latest score change, the latest rejection, and the link status.
 /// The seat token is kept in localStorage so a client reloading or reconnecting keeps their identity.
 /// </summary>
@@ -45,10 +45,10 @@ public abstract class Session<THub, TSnapshot> : IDisposable
 
     public IReadOnlySignal<LinkStatus> Status => link.Status;
 
-    /// <summary>Step of the game in the first snapshot since the page loaded, or null before it arrives.</summary>
+    /// <summary>Step of the game in the first snapshot since the page loaded after it arrives.</summary>
     public int? FirstStep => firstStep;
 
-    /// <summary>Time, in Unix milliseconds, when a snapshot first showed the game at its current step.</summary>
+    /// <summary>The time in Unix milliseconds when a snapshot first showed the game at the current step.</summary>
     public long StepChangedAt { get; private set; }
 
     public void Dispose() => link.Dispose();

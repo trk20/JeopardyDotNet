@@ -18,8 +18,7 @@ public sealed class FirstPickReel : Component
 
     public Prop<bool> Spin { get; set; } = true;
 
-    // The strip is built once, from the snapshot at the start of the draw, so the animation doesn't restart when a
-    // later snapshot arrives.
+    // The first pick strip gets built once at the start of the draw so the animation doesn't restart with later snapshots.
     protected override Node Build()
     {
         IReadOnlyList<Entry> strip = [];

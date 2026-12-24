@@ -16,7 +16,7 @@ public sealed partial class HostPage
 {
     private const int ConfirmWindowMs = 3000;
 
-    // Longer than a double click, so that its second click can't press the button that replaced the first.
+    // Delay longer than a double click to guard against accidental second clicks triggering new buttons.
     private const int NewButtonsHoldMs = 600;
 
     private ServerAddress server = null!;
@@ -35,7 +35,7 @@ public sealed partial class HostPage
         this.server = server;
         session = new HostSession(server);
         OnCleanup(session.Dispose);
-        new Effect(DisarmSkipOffTheBoard);
+        _ = new Effect(DisarmSkipOffTheBoard);
     }
 
     // The timer that disarms the skip button stops with the button, so a tap made just before a clue was picked would
@@ -54,8 +54,9 @@ public sealed partial class HostPage
     private void Send(HostCommand command) => session.Send(command);
 
     /// <summary>
-    /// Move the game on, from the step that the host is looking at. A click that comes just after the buttons changed
-    /// is ignored. Returns whether the command was sent.
+    /// Move the game on from the step that the host is looking at. 
+    /// Clicks that come just after the buttons changed are ignored. 
+    /// Returns whether the command was sent.
     /// </summary>
     private bool Advance(Func<int, HostCommand.StepCommand> command)
     {
@@ -89,7 +90,7 @@ public sealed partial class HostPage
 
     private void PickClue(ClueRef clue) => Advance(step => new HostCommand.PickClue(step, clue));
 
-    /// <summary>Amount in the "Adjust by" field, or null when it isn't a whole number from 1 to 1,000,000.</summary>
+    /// <summary>The amount in the "Adjust by" field, or null when it isn't a whole number from 1 to 1,000,000.</summary>
     private int? AdjustStep =>
         int.TryParse(stepText.Value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var step) && step is >= 1 and <= 1_000_000
             ? step
@@ -102,7 +103,7 @@ public sealed partial class HostPage
 
     private int DailyDoubleWagerLimit => (Game?.Phase as PhaseView.DailyDoubleWager)?.WagerLimit ?? 0;
 
-    /// <summary>Wager in the host's Daily Double field, or null when it isn't a whole number within the team's limit.</summary>
+    /// <summary>The wager in the host's Daily Double field, or null when it isn't a whole number within the team's limit.</summary>
     private int? DailyDoubleWager =>
         int.TryParse(ddWagerText.Value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var wager)
         && wager >= 0 && wager <= DailyDoubleWagerLimit
@@ -115,8 +116,7 @@ public sealed partial class HostPage
     }
 
     /// <summary>
-    /// Skip to Final Jeopardy on a second tap, so that a stray tap doesn't end the board. The second click of a double
-    /// click comes too soon to count.
+    /// Only skip to Final Jeopardy on a second tap, so that a stray tap doesn't end the board. 
     /// </summary>
     private void SkipToFinal()
     {
@@ -125,13 +125,13 @@ public sealed partial class HostPage
         {
             confirmingSkip.Value = true;
             skipArmedAt = now;
-            After(ConfirmWindowMs, () => confirmingSkip.Value = confirmingSkip.Peek() && skipArmedAt != now);
+            _ = After(ConfirmWindowMs, () => confirmingSkip.Value = confirmingSkip.Peek() && skipArmedAt != now);
             return;
         }
 
         if (now - skipArmedAt < NewButtonsHoldMs) return;
         confirmingSkip.Value = false;
-        Advance(step => new HostCommand.SkipToFinal(step));
+        _ = Advance(step => new HostCommand.SkipToFinal(step));
     }
 
     /// <summary>
@@ -167,8 +167,7 @@ public sealed partial class HostPage
         : "remove with team";
 
     /// <summary>
-    /// Remove the player. When their team goes with them, it takes a second tap, so that a stray tap doesn't lose a
-    /// team and its score. The second click of a double click comes too soon to count.
+    /// Remove the player. Requires a second tap when their team would also be removed so the host doesn't accidentally remove the team and its score. 
     /// </summary>
     private void Remove(PlayerView player, TeamView? team)
     {
@@ -183,7 +182,7 @@ public sealed partial class HostPage
         {
             confirmingTeamRemoval.Value = player.Id;
             teamRemovalArmedAt = now;
-            After(ConfirmWindowMs, () =>
+            _ = After(ConfirmWindowMs, () =>
             {
                 if (teamRemovalArmedAt == now) confirmingTeamRemoval.Value = null;
             });

@@ -8,7 +8,7 @@ namespace Jeopardy.Server.Hosting;
 public static class JoinEndpoints
 {
     /// <summary>
-    /// Map the address that phones go to to join, as text and as the QR code shown on the board.
+    /// Map the address that phones go to to join as text and as the QR code shown on the board.
     /// </summary>
     public static void MapJoinEndpoints(this IEndpointRouteBuilder app)
     {

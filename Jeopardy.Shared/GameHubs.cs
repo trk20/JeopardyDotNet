@@ -2,7 +2,7 @@ using MagicOnion;
 
 namespace Jeopardy.Shared;
 
-/// <summary>Hub for the TV, which only receives.</summary>
+/// <summary>The hub for the board, which only listens for messages.</summary>
 public interface IBoardHub : IStreamingHub<IBoardHub, IGameReceiver>;
 
 public interface IHostHub : IStreamingHub<IHostHub, IGameReceiver>
@@ -22,9 +22,9 @@ public interface IGameReceiver
 
 public static class HubConnection
 {
-    /// <summary>Header of the connection request that carries the client's seat token.</summary>
+    /// <summary>The header of the connection request that carries the client's seat token.</summary>
     public const string SeatTokenHeader = "seat-token";
 
-    /// <summary>Time between the server's heartbeats, which let a client tell a quiet connection from a dead one.</summary>
+    /// <summary>The time between the server's heartbeats, which let a client differentiate a quiet connection from a dead one.</summary>
     public const int HeartbeatIntervalMs = 10_000;
 }

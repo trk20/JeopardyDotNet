@@ -6,7 +6,10 @@ namespace Jeopardy.Server.Game;
 
 public static class GameRules
 {
-    /// <summary>Share of a clue's value that a wrong buzzed-in answer costs. Wagers are lost in full.</summary>
+    /// <summary>
+    /// The multiplier of the clue's value that wrong buzzed-in answers cost. 
+    /// N/A for wagers - incorrect answers for those lose the full amount.
+    /// </summary>
     public const decimal WrongAnswerPenalty = 0.5m;
 
     public const int MinimumFinalWagerLimit = 500;
@@ -17,7 +20,7 @@ public static class GameRules
 
     public const int MaxAnswerLength = 200;
 
-    /// <summary>Largest score, up or down, that a host adjustment may leave a team with.</summary>
+    /// <summary>The largest score magnitude that a host adjustment can leave a team with.</summary>
     public const int MaxAdjustedScore = 1_000_000;
 
     public static Result<GameState, Rejection> Apply(GameState game, Command command)
@@ -55,7 +58,7 @@ public static class GameRules
         _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown command."),
     };
 
-    /// <summary>Returns the most the team can wager now, or null when the team has nothing to wager on.</summary>
+    /// <summary>Returns the most the team can wager now if they have anything to wager on.</summary>
     public static int? WagerLimit(GameState game, Team team) => game.Phase switch
     {
         Phase.DailyDoubleWager p when p.Team == team.Id => Math.Max(team.Score, game.Board.HighestValue),
@@ -75,7 +78,7 @@ public static class GameRules
 
     /// <summary>
     /// Create a team led by the player, who leaves their old team. 
-    /// The name and colour may be those of the team they leave if they were its only player.
+    /// The name/colour of the team can be reused if they were its only player.
     /// </summary>
     private static Result<GameState, Rejection> CreateTeam(GameState game, Command.CreateTeam c)
     {
@@ -268,8 +271,8 @@ public static class GameRules
     };
 
     /// <summary>
-    /// Buzzing while a clue is up but before buzzers are open locks the player out for a moment, so it
-    /// changes the game even though it doesn't win the buzz.
+    /// Buzzing while a clue is up but before buzzers are open locks the player out for a moment, 
+    /// so the game state changes even though it doesn't win the buzz.
     /// </summary>
     private static Result<GameState, Rejection> Buzz(GameState game, Command.Buzz c)
     {
@@ -390,7 +393,7 @@ public static class GameRules
 
     /// <summary>
     /// Close Final Jeopardy wagers. 
-    /// No wager counts as zero and a wager above the team's limit is clamped.
+    /// No wager counts as zero, and a wager above the team's limit is clamped.
     /// </summary>
     private static Result<GameState, Rejection> CloseWagers(GameState game)
     {
@@ -424,7 +427,7 @@ public static class GameRules
         }
         : Rejection.WrongPhase;
 
-    /// <summary>Returns the name trimmed, with each run of whitespace eg line breaks as a single space.</summary>
+    /// <summary>Returns the trimmed name, with each run of whitespace as a single space.</summary>
     private static string CleanName(string name) =>
         string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 

@@ -14,7 +14,7 @@ namespace Jeopardy.Client.Interop;
 /// <summary>
 /// gRPC transport over the browser's WebSocket using GrpcWebSocketBridge's server protocol.
 /// Subs out Grpc.Net.Client which can't be used because it needs sockets that NetWasm doesn't have in a browser.
-/// Only supports the duplex calls that the streaming hub uses.
+/// Only supports duplex calls (what the streaming hub uses).
 /// </summary>
 public sealed class BrowserCallInvoker(string origin) : CallInvoker, IDisposable
 {
@@ -143,25 +143,25 @@ internal sealed class WebSocketCall<TRequest, TResponse> : IClientStreamWriter<T
     {
         if (kind != MetadataFrame)
         {
-            responses.Writer.TryWrite(method.ResponseMarshaller.ContextualDeserializer(new BufferedDeserializationContext(body)));
+            _ = responses.Writer.TryWrite(method.ResponseMarshaller.ContextualDeserializer(new BufferedDeserializationContext(body)));
         }
         else if (!headers.TrySetResult(ReadMetadata(body)))
         {
             trailers = ReadMetadata(body);
-            responses.Writer.TryComplete();
+            _ = responses.Writer.TryComplete();
         }
     }
 
     private void Closed()
     {
-        headers.TrySetException(new RpcException(new Status(StatusCode.Unavailable, "The server didn't answer.")));
-        responses.Writer.TryComplete();
+        _ = headers.TrySetException(new RpcException(new Status(StatusCode.Unavailable, "The server didn't answer.")));
+        _ = responses.Writer.TryComplete();
     }
 
     private static byte[] WriteMetadata(Metadata metadata)
     {
         var text = new StringBuilder();
-        foreach (var entry in metadata) text.Append(entry.Key).Append(": ").Append(entry.Value).Append("\r\n");
+        foreach (var entry in metadata) _ = text.Append(entry.Key).Append(": ").Append(entry.Value).Append("\r\n");
         return Encoding.ASCII.GetBytes(text.ToString());
     }
 
@@ -171,7 +171,7 @@ internal sealed class WebSocketCall<TRequest, TResponse> : IClientStreamWriter<T
         foreach (var line in Encoding.ASCII.GetString(body).Split("\r\n", StringSplitOptions.RemoveEmptyEntries))
         {
             var colon = line.IndexOf(':');
-            // Metadata takes binary values, whose keys end in "-bin", only as bytes. The game doesn't use any.
+            // Metadata takes binary values (keys end in "-bin") as bytes. Unused by the game currently.
             if (colon > 0 && !line[..colon].EndsWith("-bin", StringComparison.Ordinal)) metadata.Add(line[..colon], line[(colon + 1)..].Trim());
         }
 

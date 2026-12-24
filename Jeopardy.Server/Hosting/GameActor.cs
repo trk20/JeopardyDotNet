@@ -5,7 +5,7 @@ using Jeopardy.Shared;
 namespace Jeopardy.Server.Hosting;
 
 /// <summary>
-/// Actor that owns the game. 
+/// The actor that owns the game. 
 /// Handles messages one at a time from a single channel, applies commands through
 /// <see cref="GameRules"/> and sends every connection a fresh snapshot after each change.
 /// </summary>
@@ -76,7 +76,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
             case ClientRole.Host when seats.IsHost(token):
                 viewers[connection] = new Viewer.Host();
                 break;
-            // A host whose browser lost its token gets the seat back, as long as no other host is connected.
+            // A host whose browser lost its token gets the seat back as long as no other host is connected.
             case ClientRole.Host when !viewers.Values.Any(v => v is Viewer.Host):
                 viewers[connection] = new Viewer.Host();
                 connection.Send(new ServerMessage.Welcome(seats.IssueHostToken()));
@@ -125,7 +125,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
         Broadcast();
     }
 
-    /// <summary>Forget the player's seat, so that their phone goes back to the join screen.</summary>
+    /// <summary>Forget the player's seat so that their phone goes back to the join screen.</summary>
     private void Unseat(PlayerId player)
     {
         seats.Forget(player);
@@ -144,7 +144,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
         Broadcast();
     }
 
-    /// <summary>Applies the command, or sends the rejection to the sender. Returns whether it was accepted.</summary>
+    /// <summary>Applies the command or sends the rejection to the sender. Returns whether it was accepted.</summary>
     private bool TryApply(IClientConnection sender, Command command)
     {
         if (!GameRules.Apply(game, command).TryGetValue(out var next, out var rejection))
@@ -214,7 +214,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
 
         public sealed record Host : Viewer;
 
-        /// <summary>Phone, whose player id is null until the player has joined.</summary>
+        /// <summary>Id is null until the player has joined.</summary>
         public sealed record Player(PlayerId? Id) : Viewer;
     }
 }

@@ -24,14 +24,13 @@ public static class Markup
         {
             var comparer = EqualityComparer<TKey>.Default;
             var last = current.Peek().First(i => comparer.Equals(key(i), k));
-            // The item is recomputed when the list changes, which can come before the row of a removed key is
-            // disposed, so that row keeps its last item.
+            // The item is recomputed when the list changes so that row can keep its last item despite racing disposal.
             var item = new Computed<T>(() => last = current.Value.FirstOrDefault(i => comparer.Equals(key(i), k), last));
             return render(() => item.Value);
         });
     }
 
-    /// <summary>Shows the view for the selected value, and builds it again only when the value changes.</summary>
+    /// <summary>Shows the view for the selected value and builds it again when the value changes.</summary>
     public static For<T, T> Switch<T>(Func<T> selected, Func<T, Node> render) where T : notnull
     {
         var value = new Computed<T>(selected);

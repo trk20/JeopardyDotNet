@@ -3,7 +3,7 @@ using Jeopardy.Shared;
 
 namespace Jeopardy.Server.Hosting;
 
-/// <summary>Registry of seat tokens: the host's, and each player's. A client that reconnects with its token gets its seat back.</summary>
+/// <summary>Tracking for host and player seat tokens. A client that reconnects with the same token gets its seat back.</summary>
 public sealed class Seats
 {
     private readonly Dictionary<string, PlayerId> players = [];

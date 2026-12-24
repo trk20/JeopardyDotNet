@@ -134,7 +134,7 @@ public sealed class GameLink<THub> : IDisposable where THub : class, IStreamingH
             }
             catch (RpcException)
             {
-                // The server can't be reached, which the link handles like a dropped connection.
+                // Can't reach the server - treat like a dropped connection.
             }
 
             WhileCurrent(link.Closed);

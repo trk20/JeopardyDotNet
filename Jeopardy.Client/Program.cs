@@ -7,7 +7,7 @@ namespace Jeopardy.Client;
 
 public static partial class Program
 {
-    /// <summary>Start the app. The page passes its origin, which also serves the game's WebSocket, and the join address that the server gave it.</summary>
+    /// <summary>Start the app. The page passes its origin (which also serves the game's WebSocket), and the join address that the server gave it.</summary>
     [JSExport("start")]
     public static void Start(string origin, string joinAddress)
     {

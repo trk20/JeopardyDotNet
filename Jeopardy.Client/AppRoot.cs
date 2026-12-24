@@ -5,7 +5,7 @@ using static NetWasm.UI.Html;
 
 namespace Jeopardy.Client;
 
-/// <summary>Routes to the three views: a player's phone, the public board and the host's controls.</summary>
+/// <summary>Routes to the three views: a player's client, the public board, and the host's controls.</summary>
 public sealed class AppRoot : Component
 {
     protected override Node Build() =>
@@ -15,7 +15,7 @@ public sealed class AppRoot : Component
                 NotFound,
                 Route("/", () => new PlayerPage().Render()),
                 Route("/board", () => new BoardPage().Render()),
-                Route("/host", () => new HostPage().Render())));
+                Route("/host", () => new HostPage().Render()))); // limited to one connection, no auth (game is for LAN anyway)
 
     private static Node NotFound() =>
         Section(

@@ -4,9 +4,10 @@ using Jeopardy.Shared;
 namespace Jeopardy.Server.Game;
 
 /// <summary>
-/// Whole state of the game. The board is the one the host has chosen, which starts as the first in the catalog.
-/// Control is the team that picks the next clue. It and the Daily Double are set when the game starts. The step goes up
-/// whenever the phase changes.
+/// Whole state of the game. 
+/// Board is chosen by the host, and starts as the first in the catalog.
+/// Control is the team that picks the next clue. It and the Daily Double are set when the game starts. 
+/// The step increments whenever the phase changes.
 /// </summary>
 public sealed record GameState(
     int Step,
@@ -60,7 +61,7 @@ public abstract record Phase
 
     public sealed record Board : Phase;
 
-    /// <summary>Clue picked for the team by one of its players, or by the host when there's no player.</summary>
+    /// <summary>The clue picked for the team by one of its players, none meaning it was picked by the host.</summary>
     public sealed record ClueSelected(ClueRef Clue, PlayerId? SelectedBy, TeamId Team) : Phase;
 
     public sealed record Reading(ClueRef Clue) : Phase;
@@ -73,7 +74,7 @@ public abstract record Phase
 
     public sealed record DailyDoubleAnswering(ClueRef Clue, TeamId Team, int Wager) : Phase;
 
-    /// <summary>Clue with its correct response shown. The Daily Double wager is set when the clue was a Daily Double.</summary>
+    /// <summary>The clue with its correct response shown. The Daily Double wager is set when the clue was a Daily Double.</summary>
     public sealed record Revealed(ClueRef Clue, Answerer? Correct, TeamWager? DailyDouble = null) : Phase;
 
     public sealed record FinalCategory : Phase;
@@ -83,10 +84,10 @@ public abstract record Phase
     public sealed record FinalClue(ImmutableDictionary<TeamId, int> Wagers, ImmutableDictionary<TeamId, string> Answers)
         : Phase;
 
-    /// <summary>Final Jeopardy entries being judged, the next one first.</summary>
+    /// <summary>The Final Jeopardy entries being judged.</summary>
     public sealed record FinalJudging(ImmutableList<FinalEntry> Pending, ImmutableList<FinalResult> Judged) : Phase;
 
-    /// <summary>Verdict on a Final Jeopardy entry, which is the last one in the judged entries.</summary>
+    /// <summary>The verdict on a Final Jeopardy entry, which is the last one in the judged entries.</summary>
     public sealed record FinalVerdict(ImmutableList<FinalEntry> Pending, ImmutableList<FinalResult> Judged) : Phase;
 
     public sealed record GameOver(ImmutableList<FinalResult> Results) : Phase;

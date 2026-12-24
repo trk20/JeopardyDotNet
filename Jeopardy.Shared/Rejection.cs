@@ -1,6 +1,6 @@
 namespace Jeopardy.Shared;
 
-/// <summary>Reason the server refused a command. The game is left as it was.</summary>
+/// <summary>The reason the server refused a command.</summary>
 public enum Rejection
 {
     WrongPhase,

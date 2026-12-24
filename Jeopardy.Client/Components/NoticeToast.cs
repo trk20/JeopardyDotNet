@@ -22,7 +22,7 @@ public sealed class NoticeToast : Component
         {
             if (Current.Value is null) return;
             visible.Value = true;
-            After(ShowForMs, () => visible.Value = false);
+            _ = After(ShowForMs, () => visible.Value = false);
         });
 
         return Div(Class("toast-host"),

@@ -2,7 +2,7 @@ using MessagePack;
 
 namespace Jeopardy.Shared;
 
-/// <summary>Message from the server. Snapshots are sent after every change, projected for the receiving view.</summary>
+/// <summary>A message from the server. Snapshots are sent after every change, projected for the receiving view.</summary>
 [MessagePackObject(keyAsPropertyName: true)]
 [UnionTag(typeof(Welcome), 0)]
 [UnionTag(typeof(Rejected), 1)]
@@ -11,7 +11,7 @@ namespace Jeopardy.Shared;
 [UnionTag(typeof(PlayerSnapshot), 4)]
 public abstract record ServerMessage
 {
-    /// <summary>Seat token for this client to keep and send when it reconnects.</summary>
+    /// <summary>The seat token for this client to keep and send when it reconnects.</summary>
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record Welcome(string Token) : ServerMessage;
 
@@ -24,7 +24,7 @@ public abstract record ServerMessage
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record HostSnapshot(GameView Game, HostDetails Host) : ServerMessage, IGameSnapshot;
 
-    /// <summary>Snapshot for a phone. The seat is null until the player has joined.</summary>
+    /// <summary>A snapshot for a player's client. The seat is null until the player has joined.</summary>
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record PlayerSnapshot(GameView Game, PlayerSeat? You) : ServerMessage, IGameSnapshot;
 

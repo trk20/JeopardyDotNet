@@ -5,7 +5,7 @@ using MagicOnion.Server.Hubs;
 
 namespace Jeopardy.Server.Hosting;
 
-/// <summary>Connection between a browser and the game actor, which the hub for each role adds its commands to.</summary>
+/// <summary>A connection between a browser and the game actor, with the commands from each role's hub added to it.</summary>
 public abstract class GameHub<THub>(GameActor actor, ClientRole role) : StreamingHubBase<THub, IGameReceiver>
     where THub : IStreamingHub<THub, IGameReceiver>
 {

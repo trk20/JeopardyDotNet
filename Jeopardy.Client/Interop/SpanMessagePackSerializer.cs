@@ -8,8 +8,8 @@ namespace Jeopardy.Client.Interop;
 
 /// <summary>
 /// Serializer that only reads messages from spans. 
-/// MagicOnion's default serializer also reads from sequences, 
-/// which makes the download bigger because it creates a version of each message's reader for each.
+/// MagicOnion's default serializer would also read from sequences, 
+/// which would make the download bigger because it would create a reader version for each.
 /// </summary>
 internal sealed class SpanMessagePackSerializer(MessagePackSerializerOptions options) : IMagicOnionSerializerProvider, IMagicOnionSerializer
 {

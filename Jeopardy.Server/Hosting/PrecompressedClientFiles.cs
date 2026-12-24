@@ -9,8 +9,8 @@ public static class PrecompressedClientFiles
     private const string BrotliSuffix = ".br";
 
     /// <summary>
-    /// Serve the Brotli copy that the build wrote next to a client file to browsers that accept Brotli. Call it before
-    /// MapNetWasmUI, which serves the files themselves.
+    /// Serve the Brotli copy that the build wrote next to a client file to browsers that accept Brotli. 
+    /// Call before MapNetWasmUI, which serves the files themselves.
     /// </summary>
     public static void UsePrecompressedClientFiles(this WebApplication app, string clientPath = "client")
     {
@@ -55,8 +55,8 @@ public static class PrecompressedClientFiles
             encoding.Value.Equals("br", StringComparison.OrdinalIgnoreCase) && encoding.Quality is not 0);
 
     /// <summary>
-    /// Content types of Brotli copies, which are those of the files they were made from. There's no type for any other
-    /// file, so static files passes the other client files on to MapNetWasmUI.
+    /// Content types of Brotli copies. 
+    /// There's no type for any other file so static files pass the other client files on to MapNetWasmUI.
     /// </summary>
     private sealed class BrotliCopyContentTypes(IContentTypeProvider original) : IContentTypeProvider
     {

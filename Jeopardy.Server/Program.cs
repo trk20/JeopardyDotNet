@@ -27,7 +27,7 @@ var app = builder.Build();
 
 app.UseResponseCompression();
 
-// Show phones as having disconnected quickly with short keep-alives
+// Show clients as having disconnected quickly with short keep-alives
 app.UseWebSockets(new WebSocketOptions
 {
     KeepAliveInterval = TimeSpan.FromSeconds(10),
@@ -44,7 +44,7 @@ if (app.Environment.IsDevelopment())
     // Live reload: a change in the client rebuilds it and reloads the browser, keeping signal and form state.
     app.UseNetWasmUIDevServer();
 
-    // Fresh game for the drive tool's scenarios, without restarting the server.
+    // Reset to a fresh game without restarting the server.
     app.MapPost("/dev/reset", (GameActor actor) => actor.Post(new ActorMessage.Reset()));
 }
 

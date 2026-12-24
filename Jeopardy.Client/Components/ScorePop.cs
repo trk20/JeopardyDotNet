@@ -19,8 +19,7 @@ public sealed class ScorePop : Component
                 Span(Class(change.Delta < 0 ? "score-pop down" : "score-pop up"), Style($"--since: {MillisecondsSince(change)}"),
                     Span(Class("score-pop-amount"), GameViewExtensions.SignedDollars(change.Delta)))));
 
-    // The podiums and rows around a pop are rebuilt by later snapshots, so a rebuilt pop starts its animation
-    // advanced to the time since the change, and a finished one isn't shown again.
+    // Podiums and rows around a score popup get rebuilt by later snapshots, so it needs to start the animation advanced to the time since the change
     private IReadOnlyList<ScoreChange> Shown => Change.Value is { } change && MillisecondsSince(change) < ShowForMs ? [change] : [];
 
     private static long MillisecondsSince(ScoreChange change) => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - change.At;

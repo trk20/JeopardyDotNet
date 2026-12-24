@@ -1,6 +1,6 @@
 namespace Jeopardy.Server.Game;
 
-/// <summary>Value on success, or the error that prevented it.</summary>
+/// <summary>Result-or-error wrapper type (C# only has non-discriminated unions).</summary>
 public readonly struct Result<TValue, TError>
 {
     private readonly TValue value;

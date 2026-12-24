@@ -65,16 +65,16 @@ public sealed partial class PlayerPage
         _ = new Effect(() => EndPenaltyOffTheBuzzer(screen.Value));
     }
 
-    // The timer that ends an early press's lockout stops with the buzzer screen, so a press just before the screen
-    // changed would otherwise lock the buzzer for the rest of the game.
+    // The timer that ends an early press's lockout stops with the buzzer screen so a press just before the screen
+    // changes doesn't mistakenly lock the buzzer for the rest of the game.
     private void EndPenaltyOffTheBuzzer(PlayerScreen current)
     {
         if (current != PlayerScreen.Buzzer) penalised.Value = false;
     }
 
-    // A new team's name is done with once the player is on a team. A wager or answer typed on one screen mustn't carry
-    // over to the next, as from a Daily Double to Final Jeopardy or from one game to the next. A leader who arrives
-    // mid-screen starts from the team's answer, so that "Change answer" doesn't send an empty one.
+    // A new team's name is done with once the player is on a team. 
+    // A wager or answer typed on one screen doesn't carry over to the next, 
+    // and a leader that arrives mid-screen starts from the team's answer so "Change answer" doesn't send an empty one.
     private void ResetFormsOnChange(TeamId? team, PlayerScreen current, bool isLeader)
     {
         if (team != shownTeam)
@@ -173,8 +173,9 @@ public sealed partial class PlayerPage
     private const int EarlyBuzzLockoutMs = 250;
 
     /// <summary>
-    /// Buzz in. A press before buzzers are open is still sent, because the server enforces the same lockout, and the
-    /// button shows the lockout meanwhile.
+    /// Buzz in. 
+    /// A press before buzzers are open is still sent so the server can enforce the same lockout. 
+    /// The button also shows the lockout while it is in effect.
     /// </summary>
     private void Press()
     {
@@ -183,7 +184,7 @@ public sealed partial class PlayerPage
         session.Send(new PlayerCommand.Buzz());
         if (state == BuzzerState.Open) return;
         penalised.Value = true;
-        After(EarlyBuzzLockoutMs, () => penalised.Value = false);
+        _ = After(EarlyBuzzLockoutMs, () => penalised.Value = false);
     }
 
     private void Join() => session.Send(new PlayerCommand.JoinGame(nameText.Peek()));
@@ -198,8 +199,8 @@ public sealed partial class PlayerPage
         Game?.Teams.Where(t => t.Id != You?.Team).Select(t => t.Colour).ToList() ?? [];
 
     /// <summary>
-    /// Colour for a new team: the one the player tapped, or else a suggestion from the name. It's null when the tapped
-    /// colour has since been taken, so that the player picks again instead of getting another without noticing.
+    /// The new team's colour: whichever one the player tapped, or a suggestion from the name if it happens to match a color. 
+    /// Becomes null when the tapped colour has since been taken so that the player needs to pick again.
     /// </summary>
     private TeamColour? NewTeamColour => chosenColour.Value is { } chosen
         ? TeamColoursInUse.Contains(chosen) ? null : chosen

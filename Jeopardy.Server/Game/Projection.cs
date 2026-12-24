@@ -3,7 +3,7 @@ using Jeopardy.Shared;
 
 namespace Jeopardy.Server.Game;
 
-/// <summary>Projects the game into the snapshot each kind of view receives.</summary>
+/// <summary>Projection of the game into the snapshot received by each kind of view.</summary>
 public static class Projection
 {
     public static GameView Public(GameState game, IReadOnlySet<PlayerId> connected)
