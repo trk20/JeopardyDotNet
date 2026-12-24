@@ -74,6 +74,18 @@ public class HostRulesTests
     }
 
     [Test]
+    public void Host_can_hand_the_pick_to_another_team_until_a_clue_is_picked()
+    {
+        var game = OnBoard().Apply(new Command.AssignControl(Blue));
+
+        game.Rejects(new Command.SelectClue(P1, A100)).ShouldBe(Rejection.NotInControl);
+        var picked = game.Apply(new Command.SelectClue(P3, A100));
+        picked.Phase.ShouldBeOfType<Phase.ClueSelected>().Team.ShouldBe(Blue);
+        picked.Rejects(new Command.AssignControl(Red)).ShouldBe(Rejection.WrongPhase);
+        game.Rejects(new Command.AssignControl(new TeamId(Guid.NewGuid()))).ShouldBe(Rejection.UnknownTeam);
+    }
+
+    [Test]
     public void New_game_goes_back_to_the_lobby_with_the_same_teams_and_every_score_at_zero()
     {
         var over = OnBoard().Apply(

@@ -11,11 +11,24 @@ public static class Projection
         PlayerView ViewOf(Player p) => new(p.Id, p.Name, connected.Contains(p.Id));
 
         var teams = game.Teams
-            .Select(t => new TeamView(t.Id, t.Name, t.Colour, t.Score, t.Leader, [.. t.Members.Select(m => ViewOf(game.FindPlayer(m)!))]))
+            .Select(t => new TeamView(
+                Id: t.Id,
+                Name: t.Name,
+                Colour: t.Colour,
+                Score: t.Score,
+                Leader: t.Leader,
+                Members: [.. t.Members.Select(m => ViewOf(game.FindPlayer(m)!))]))
             .ToList();
         var unassigned = game.Players.Where(p => game.TeamOf(p.Id) is null).Select(ViewOf).ToList();
         var grid = game.Phase is Phase.Lobby ? null : Grid(game);
-        return new GameView(game.Step, PublicPhase(game), game.Board.Title, grid, teams, unassigned, game.Control);
+        return new GameView(
+            Step: game.Step,
+            Phase: PublicPhase(game),
+            BoardTitle: game.Board.Title,
+            Grid: grid,
+            Teams: teams,
+            Unassigned: unassigned,
+            Control: game.Control);
     }
 
     public static HostDetails Host(GameState game)
@@ -25,12 +38,12 @@ public static class Projection
         var clue = clueRef is { } c ? game.Board[c] : null;
         var final = IsFinal(game.Phase) ? game.Board.Final : null;
         return new HostDetails(
-            boards,
-            game.Board.Id,
-            clue?.Prompt ?? final?.Prompt,
-            clue?.Answer ?? final?.Answer,
-            clueRef is not null && clueRef == game.DailyDouble,
-            FinalEntries(game));
+            Boards: boards,
+            BoardId: game.Board.Id,
+            Prompt: clue?.Prompt ?? final?.Prompt,
+            Answer: clue?.Answer ?? final?.Answer,
+            IsDailyDouble: clueRef is not null && clueRef == game.DailyDouble,
+            FinalEntries: FinalEntries(game));
     }
 
     public static PlayerSeat? Seat(GameState game, PlayerId? playerId)
@@ -39,13 +52,13 @@ public static class Projection
         var team = game.TeamOf(id);
         var (wager, answer) = team is null ? (null, null) : Submission(game.Phase, team.Id);
         return new PlayerSeat(
-            id,
-            player.Name,
-            team?.Id,
-            team?.Leader == id,
-            team is null ? null : GameRules.WagerLimit(game, team),
-            wager,
-            answer);
+            Id: id,
+            Name: player.Name,
+            Team: team?.Id,
+            IsLeader: team?.Leader == id,
+            WagerLimit: team is null ? null : GameRules.WagerLimit(game, team),
+            Wager: wager,
+            Answer: answer);
     }
 
     private static BoardGrid Grid(GameState game) =>
@@ -71,23 +84,32 @@ public static class Projection
             Phase.Reading p => new PhaseView.Reading(Info(p.Clue), Prompt(p.Clue)),
             Phase.BuzzersOpen p => new PhaseView.BuzzersOpen(Info(p.Clue), Prompt(p.Clue), InTeamOrder(game, p.LockedOut)),
             Phase.Answering p => new PhaseView.Answering(
-                Info(p.Clue), Prompt(p.Clue), p.Player, p.Team, InTeamOrder(game, p.LockedOut)),
+                Clue: Info(p.Clue),
+                Prompt: Prompt(p.Clue),
+                Player: p.Player,
+                Team: p.Team,
+                LockedOut: InTeamOrder(game, p.LockedOut)),
             Phase.DailyDoubleWager p => new PhaseView.DailyDoubleWager(Info(p.Clue), p.Team, GameRules.WagerLimit(game, game.FindTeam(p.Team)!) ?? 0),
             Phase.DailyDoubleAnswering p => new PhaseView.DailyDoubleAnswering(Info(p.Clue), Prompt(p.Clue), p.Team, p.Wager),
-            Phase.Revealed p => new PhaseView.Revealed(Info(p.Clue), Prompt(p.Clue), board[p.Clue].Answer, p.Correct, p.DailyDouble),
+            Phase.Revealed p => new PhaseView.Revealed(
+                Clue: Info(p.Clue),
+                Prompt: Prompt(p.Clue),
+                Answer: board[p.Clue].Answer,
+                Correct: p.Correct,
+                DailyDouble: p.DailyDouble),
             Phase.FinalCategory => new PhaseView.FinalCategory(board.Final.Category),
             Phase.FinalWagering p => new PhaseView.FinalWagering(board.Final.Category, InTeamOrder(game, p.Wagers.Keys)),
             Phase.FinalClue p => new PhaseView.FinalClue(board.Final.Category, board.Final.Prompt, InTeamOrder(game, p.Answers.Keys)),
             Phase.FinalJudging p => new PhaseView.FinalJudging(
-                board.Final.Category,
-                board.Final.Prompt,
-                [.. p.Judged.Select(ResultView)],
-                new FinalResponseView(p.Pending[0].Team, p.Pending[0].Answer)),
+                Category: board.Final.Category,
+                Prompt: board.Final.Prompt,
+                Judged: [.. p.Judged.Select(ResultView)],
+                Current: new FinalResponseView(p.Pending[0].Team, p.Pending[0].Answer)),
             Phase.FinalVerdict p => new PhaseView.FinalVerdict(
-                board.Final.Category,
-                board.Final.Prompt,
-                [.. p.Judged.SkipLast(1).Select(ResultView)],
-                ResultView(p.Judged[^1]),
+                Category: board.Final.Category,
+                Prompt: board.Final.Prompt,
+                JudgedBefore: [.. p.Judged.SkipLast(1).Select(ResultView)],
+                Result: ResultView(p.Judged[^1]),
                 IsLast: p.Pending.IsEmpty),
             Phase.GameOver p => new PhaseView.GameOver([.. p.Results.Select(ResultView)]),
             _ => throw new ArgumentOutOfRangeException(nameof(game), game.Phase, "Unknown phase."),

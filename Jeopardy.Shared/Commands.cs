@@ -64,6 +64,7 @@ public abstract record PlayerCommand
 [UnionTag(typeof(AdjustScore), 13)]
 [UnionTag(typeof(AssignLeader), 14)]
 [UnionTag(typeof(RemovePlayer), 15)]
+[UnionTag(typeof(AssignControl), 16)]
 public abstract record HostCommand
 {
     /// <summary>A host command that moves the game on from the step it was sent at.</summary>
@@ -118,6 +119,10 @@ public abstract record HostCommand
 
     [MessagePackObject(keyAsPropertyName: true)]
     public sealed record AssignLeader(TeamId Team, PlayerId Player) : HostCommand;
+
+    /// <summary>The team that picks the next clue, replacing the team currently in control.</summary>
+    [MessagePackObject(keyAsPropertyName: true)]
+    public sealed record AssignControl(TeamId Team) : HostCommand;
 
     /// <summary>
     /// Remove the specified player from the game.

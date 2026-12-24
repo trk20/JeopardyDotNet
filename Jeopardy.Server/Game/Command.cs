@@ -57,5 +57,8 @@ public abstract record Command
 
     public sealed record AssignLeader(TeamId Team, PlayerId Player) : Command;
 
+    /// <summary>Designates the team that picks the next clue, replacing the team in control.</summary>
+    public sealed record AssignControl(TeamId Team) : Command;
+
     public sealed record RemovePlayer(PlayerId Player, bool AlsoRemoveTeam) : Command;
 }

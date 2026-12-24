@@ -2326,6 +2326,10 @@ body:has(#app > *) .boot {
   gap: 8px;
   margin-left: auto;
 }
+/* Keeps its space so that the score buttons don't move when the board comes and goes. */
+.host-pick.unavailable {
+  visibility: hidden;
+}
 .host-team-name {
   flex: 1 1 9em;
   min-width: 0;

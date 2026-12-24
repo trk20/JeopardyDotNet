@@ -25,7 +25,13 @@ public sealed class BrowserCallInvoker(string origin) : CallInvoker, IDisposable
     {
         var call = new WebSocketCall<TRequest, TResponse>("ws" + origin["http".Length..] + method.FullName, method, options.Headers ?? []);
         Disposing += call.Dispose;
-        return new(call, call, call.Headers, call.GetStatus, call.GetTrailers, call.Dispose);
+        return new(
+            requestStream: call,
+            responseStream: call,
+            responseHeadersAsync: call.Headers,
+            getStatusFunc: call.GetStatus,
+            getTrailersFunc: call.GetTrailers,
+            disposeAction: call.Dispose);
     }
 
     /// <summary>Close the sockets of all calls.</summary>

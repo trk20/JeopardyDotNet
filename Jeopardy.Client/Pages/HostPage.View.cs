@@ -123,8 +123,8 @@ public sealed partial class HostPage : Component
     private Element JudgeButtons() =>
         Div(Class("host-choices"),
             Div(Class("row"),
-                AdvanceButton("btn btn-success btn-big", "Correct", step => new HostCommand.Judge(step, true)),
-                AdvanceButton("btn btn-danger btn-big", "Incorrect", step => new HostCommand.Judge(step, false))),
+                AdvanceButton("btn btn-success btn-big", "Correct", step => new HostCommand.Judge(step, Correct: true)),
+                AdvanceButton("btn btn-danger btn-big", "Incorrect", step => new HostCommand.Judge(step, Correct: false))),
             When(() => Game?.Phase is PhaseView.Answering,
                 () => AdvanceButton("btn", "Accidental buzz: reopen buzzers", step => new HostCommand.CancelBuzz(step))));
 
@@ -192,11 +192,20 @@ public sealed partial class HostPage : Component
         Div(Classes(() => "host-team", () => TeamColours.ClassOf(team().Colour)),
             Div(Class("host-team-head"),
                 Span(Class("host-team-name"), Text(() => team().Name)),
+                When(() => Game?.Control is not null, () => PickControl(team)),
                 Span(Class("host-score"),
                     AdjustButton("Subtract", "-", () => Adjust(team().Id, -1)),
                     ScoreScreen(() => team().Score, "score-small", () => session.ScoreChanges.Value.GetValueOrDefault(team().Id)),
                     AdjustButton("Add", "+", () => Adjust(team().Id, 1)))),
             Ul(Class("host-members"), EachInPlace(() => team().Members, m => m.Id, member => MemberRow(member, team))));
+
+    private Element PickControl(Func<TeamView> team) =>
+        Div(Classes(() => "host-pick", () => Game?.Phase is PhaseView.Board ? null : "unavailable"),
+            When(() => Game?.Control == team().Id,
+                () => Span(Class("badge"), "picking"),
+                () => Button(Type("button"), Class("link-btn"),
+                    OnClick(() => Send(new HostCommand.AssignControl(team().Id))),
+                    "give pick")));
 
     private Element AdjustButton(string label, string symbol, Action adjust) =>
         Button(Type("button"), Class("btn btn-small"), Attr("aria-label", label), Disabled(() => AdjustStep is null), OnClick(adjust), symbol);

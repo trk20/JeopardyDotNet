@@ -192,6 +192,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
         HostCommand.NewGame => new Command.NewGame(),
         HostCommand.AdjustScore c => new Command.AdjustScore(c.Team, c.Delta),
         HostCommand.AssignLeader c => new Command.AssignLeader(c.Team, c.Player),
+        HostCommand.AssignControl c => new Command.AssignControl(c.Team),
         HostCommand.RemovePlayer c => new Command.RemovePlayer(c.Player, c.AlsoRemoveTeam),
         _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown host command."),
     };

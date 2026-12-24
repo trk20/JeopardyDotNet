@@ -24,15 +24,15 @@ public sealed record GameState(
     public static GameState New(ImmutableArray<BoardDefinition> catalog) =>
         new(
             Step: 0,
-            catalog,
-            catalog[0],
-            [],
-            [],
-            [],
+            Catalog: catalog,
+            Board: catalog[0],
+            Players: [],
+            Teams: [],
+            UsedClues: [],
             Control: null,
             DailyDouble: null,
-            [],
-            new Phase.Lobby());
+            BuzzLockouts: [],
+            Phase: new Phase.Lobby());
 
     public Team? TeamOf(PlayerId player) => Teams.Find(t => t.Members.Contains(player));
 

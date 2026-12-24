@@ -54,6 +54,7 @@ public static class GameRules
         Command.NewGame => NewGame(game),
         Command.AdjustScore c => AdjustScore(game, c),
         Command.AssignLeader c => AssignLeader(game, c),
+        Command.AssignControl c => AssignControl(game, c),
         Command.RemovePlayer c => RemovePlayer(game, c),
         _ => throw new ArgumentOutOfRangeException(nameof(command), command, "Unknown command."),
     };
@@ -91,7 +92,7 @@ public static class GameRules
         var left = LeaveTeam(game, c.Player);
         if (left.Teams.Exists(t => SameName(t.Name, name))) return Rejection.TeamNameTaken;
         if (left.Teams.Exists(t => t.Colour == c.Colour)) return Rejection.TeamColourTaken;
-        var team = new Team(c.Team, name, c.Colour, [c.Player], c.Player, Score: 0);
+        var team = new Team(Id: c.Team, Name: name, Colour: c.Colour, Members: [c.Player], Leader: c.Player, Score: 0);
         return left with { Teams = left.Teams.Add(team) };
     }
 
@@ -139,6 +140,13 @@ public static class GameRules
         if (team is null) return Rejection.UnknownTeam;
         if (!team.Members.Contains(c.Player)) return Rejection.NotOnTeam;
         return game.WithTeam(team with { Leader = c.Player });
+    }
+
+    private static Result<GameState, Rejection> AssignControl(GameState game, Command.AssignControl c)
+    {
+        if (game.Phase is not Phase.Board) return Rejection.WrongPhase;
+        if (game.FindTeam(c.Team) is null) return Rejection.UnknownTeam;
+        return game with { Control = c.Team };
     }
 
     private static Result<GameState, Rejection> AdjustScore(GameState game, Command.AdjustScore c)

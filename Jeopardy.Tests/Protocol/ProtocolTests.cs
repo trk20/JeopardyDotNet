@@ -21,19 +21,19 @@ public class ProtocolTests
         new PhaseView.ClueSelected(Clue, null),
         new PhaseView.Reading(Clue, "Ce fleuve « coule »"),
         new PhaseView.BuzzersOpen(Clue, "Prompt", [Red, Blue]),
-        new PhaseView.Answering(Clue, "Prompt", Bob, Blue, [Red]),
+        new PhaseView.Answering(Clue, "Prompt", Player: Bob, Team: Blue, LockedOut: [Red]),
         new PhaseView.DailyDoubleWager(Clue, Red, 1200),
         new PhaseView.DailyDoubleAnswering(Clue, "Prompt", Red, 700),
-        new PhaseView.Revealed(Clue, "Prompt", "Le Saint-Laurent", new Answerer(Blue, Bob), null),
-        new PhaseView.Revealed(Clue, "Prompt", "Answer", new Answerer(Red, null), new TeamWager(Red, 650)),
-        new PhaseView.Revealed(Clue, "Prompt", "Answer", null, null),
+        new PhaseView.Revealed(Clue, "Prompt", "Le Saint-Laurent", Correct: new Answerer(Blue, Bob), DailyDouble: null),
+        new PhaseView.Revealed(Clue, "Prompt", "Answer", Correct: new Answerer(Red, Player: null), DailyDouble: new TeamWager(Red, 650)),
+        new PhaseView.Revealed(Clue, "Prompt", "Answer", Correct: null, DailyDouble: null),
         new PhaseView.FinalCategory("Final category"),
         new PhaseView.FinalWagering("Final category", [Blue]),
         new PhaseView.FinalClue("Final category", "Final prompt", []),
-        new PhaseView.FinalVerdict("Space", "First on the Moon.", [], new FinalResultView(Red, "Armstrong", 500, true), IsLast: false),
+        new PhaseView.FinalVerdict("Space", "First on the Moon.", JudgedBefore: [], Result: new FinalResultView(Red, "Armstrong", 500, Correct: true), IsLast: false),
         new PhaseView.FinalJudging(
-            "Final category", "Final prompt", [new FinalResultView(Red, "Ottawa", 300, true)], new FinalResponseView(Blue, "Toronto")),
-        new PhaseView.GameOver([new FinalResultView(Red, "Ottawa", 300, true), new FinalResultView(Blue, "Toronto", 50, false)]),
+            "Final category", "Final prompt", [new FinalResultView(Red, "Ottawa", 300, Correct: true)], new FinalResponseView(Blue, "Toronto")),
+        new PhaseView.GameOver([new FinalResultView(Red, "Ottawa", 300, Correct: true), new FinalResultView(Blue, "Toronto", 50, Correct: false)]),
     ];
 
     private static readonly IReadOnlyList<ServerMessage> ServerMessages =
@@ -44,16 +44,18 @@ public class ProtocolTests
         new ServerMessage.HostSnapshot(
             Game(40, new PhaseView.Board()),
             new HostDetails(
-                [new BoardOption("christmas", "Christmas"), new BoardOption("sample", "Sample")],
-                "christmas",
-                "Host prompt",
-                "Host answer",
-                true,
-                [new FinalEntryView(Red, 200, "Ottawa"), new FinalEntryView(Blue, null, null)])),
-        new ServerMessage.HostSnapshot(Game(41, new PhaseView.Lobby()) with { Grid = null, Control = null }, new HostDetails([], "sample", null, null, false, [])),
+                Boards: [new BoardOption("christmas", "Christmas"), new BoardOption("sample", "Sample")],
+                BoardId: "christmas",
+                Prompt: "Host prompt",
+                Answer: "Host answer",
+                IsDailyDouble: true,
+                FinalEntries: [new FinalEntryView(Red, 200, "Ottawa"), new FinalEntryView(Blue, null, null)])),
+        new ServerMessage.HostSnapshot(
+            Game(41, new PhaseView.Lobby()) with { Grid = null, Control = null },
+            new HostDetails(Boards: [], BoardId: "sample", Prompt: null, Answer: null, IsDailyDouble: false, FinalEntries: [])),
         new ServerMessage.PlayerSnapshot(Game(42, new PhaseView.Lobby()), null),
-        new ServerMessage.PlayerSnapshot(Game(43, new PhaseView.Board()), new PlayerSeat(Ann, "Ann", Red, true, 1000, 250, "Ottawa")),
-        new ServerMessage.PlayerSnapshot(Game(44, new PhaseView.Board()), new PlayerSeat(Bob, "Bob", null, false, null, null, null)),
+        new ServerMessage.PlayerSnapshot(Game(43, new PhaseView.Board()), new PlayerSeat(Ann, "Ann", Red, IsLeader: true, WagerLimit: 1000, Wager: 250, Answer: "Ottawa")),
+        new ServerMessage.PlayerSnapshot(Game(44, new PhaseView.Board()), new PlayerSeat(Bob, "Bob", Team: null, IsLeader: false, WagerLimit: null, Wager: null, Answer: null)),
     ];
 
     private static readonly IReadOnlyList<HostCommand> HostCommands =
@@ -73,7 +75,8 @@ public class ProtocolTests
         new HostCommand.NewGame(11),
         new HostCommand.AdjustScore(Blue, -200),
         new HostCommand.AssignLeader(Red, Bob),
-        new HostCommand.RemovePlayer(Ann, true),
+        new HostCommand.AssignControl(Blue),
+        new HostCommand.RemovePlayer(Ann, AlsoRemoveTeam: true),
     ];
 
     private static readonly IReadOnlyList<PlayerCommand> PlayerCommands =
@@ -118,11 +121,11 @@ public class ProtocolTests
     }
 
     private static GameView Game(int step, PhaseView phase) => new(
-        step,
-        phase,
-        "Board title",
-        new BoardGrid([new CategoryView("Rivières", [new CellView(new ClueRef(0, 0), 200, true), new CellView(new ClueRef(0, 1), 400, false)])]),
-        [new TeamView(Red, "Red", TeamColour.Red, -100, Ann, [new PlayerView(Ann, "Ann", true), new PlayerView(Bob, "Bob", false)])],
-        [new PlayerView(new PlayerId(Guid.NewGuid()), "Cat", true)],
-        Blue);
+        Step: step,
+        Phase: phase,
+        BoardTitle: "Board title",
+        Grid: new BoardGrid([new CategoryView("Rivières", [new CellView(new ClueRef(0, 0), 200, true), new CellView(new ClueRef(0, 1), 400, false)])]),
+        Teams: [new TeamView(Red, "Red", TeamColour.Red, Score: -100, Leader: Ann, Members: [new PlayerView(Ann, "Ann", true), new PlayerView(Bob, "Bob", false)])],
+        Unassigned: [new PlayerView(new PlayerId(Guid.NewGuid()), "Cat", true)],
+        Control: Blue);
 }
