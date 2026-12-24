@@ -4,10 +4,10 @@
   src: url("/fonts/Anton-Regular.woff2") format("woff2");
   font-display: swap;
 }
-/* Bold capitals only, lowercase letters fall back to Georgia. */
+/* Libre Baskerville cut down to bold capitals, renamed because its licence reserves the name. Lowercase letters fall back to Georgia. */
 @font-face {
-  font-family: "Libre Baskerville";
-  src: url("/fonts/LibreBaskerville.woff2") format("woff2");
+  font-family: "Clue Serif";
+  src: url("/fonts/ClueSerif.woff2") format("woff2");
   font-weight: 700;
   font-display: swap;
 }
@@ -44,7 +44,7 @@
   --negative-screen: #05092b;
   --font: "Segoe UI", system-ui, -apple-system, sans-serif;
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
-  --clue: "Libre Baskerville", "Georgia", serif;
+  --clue: "Clue Serif", "Georgia", serif;
   --hard-shadow: 0.06em 0.06em 0 var(--ink);
   --soft-shadow: 0 1px 0 #000a;
   --panel-lines: inset 0 0 0 1px var(--bezel), 0 0 0 1px var(--bezel-dark);

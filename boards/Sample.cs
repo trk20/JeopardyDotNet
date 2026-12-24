@@ -1,10 +1,10 @@
 using Jeopardy.Server.Game;
 
-namespace Jeopardy.Server.Boards;
+namespace Jeopardy.Boards;
 
-public static class SampleBoard
+public sealed class SampleBoard : IBoard
 {
-    public static BoardDefinition Board { get; } = new(
+    public BoardDefinition Definition { get; } = new(
         Id: "sample",
         Title: "General knowledge",
         Categories:

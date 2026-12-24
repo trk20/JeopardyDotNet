@@ -11,7 +11,7 @@ builder.Services.AddResponseCompression(o =>
 });
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton(Random.Shared);
-builder.Services.AddSingleton<IReadOnlyList<BoardDefinition>>(BoardCatalog.All);
+builder.Services.AddSingleton<IReadOnlyList<BoardDefinition>>(BoardCatalog.FindBoards(typeof(Program).Assembly));
 builder.Services.AddSingleton<GameActor>();
 builder.Services.AddHostedService(services => services.GetRequiredService<GameActor>());
 

@@ -15,6 +15,10 @@
     <PackageReference Include="QRCoder" Version="1.7.0" />
     <ProjectReference Include="..\Jeopardy.Shared\Jeopardy.Shared.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- gitignored apart from the two examples - BoardCatalog finds whatever is in the folder -->
+    <Compile Include="..\boards\*.cs" LinkBase="Boards" />
+  </ItemGroup>
 
   <!-- Brotli copies of the client's files at the highest quality, which UsePrecompressedClientFiles serves. They are a
        little over half the size of what response compression produces as it sends a file, and they decompress just as

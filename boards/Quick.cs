@@ -1,11 +1,11 @@
 using Jeopardy.Server.Game;
 
-namespace Jeopardy.Server.Boards;
+namespace Jeopardy.Boards;
 
 /// <summary>Four-clue board for trying out a whole game quickly.</summary>
-public static class QuickBoard
+public sealed class QuickBoard : IBoard
 {
-    public static BoardDefinition Board { get; } = new(
+    public BoardDefinition Definition { get; } = new(
         Id: "quick",
         Title: "Quick game",
         Categories:

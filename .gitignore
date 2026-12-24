@@ -7,3 +7,7 @@ node_modules/
 .drive/
 TestResults/
 local-sounds/
+
+/boards/*
+!/boards/Quick.cs
+!/boards/Sample.cs
