@@ -1,7 +1,9 @@
 // Browser APIs that NetWasm.UI doesn't wrap: WebSocket and localStorage.
 
-export function openSocket(url) {
-    return new WebSocket(url);
+export function openSocket(url, protocol) {
+    const socket = new WebSocket(url, protocol);
+    socket.binaryType = "arraybuffer";
+    return socket;
 }
 
 function listen(target, event, handler) {
@@ -14,15 +16,15 @@ export function onOpen(socket, handler) {
 }
 
 export function onMessage(socket, handler) {
-    return listen(socket, "message", e => handler(e.data));
+    return listen(socket, "message", e => handler(new Uint8Array(e.data)));
 }
 
 export function onClose(socket, handler) {
     return listen(socket, "close", () => handler());
 }
 
-export function send(socket, text) {
-    if (socket.readyState === WebSocket.OPEN) socket.send(text);
+export function send(socket, data) {
+    if (socket.readyState === WebSocket.OPEN) socket.send(data);
 }
 
 export function close(socket) {

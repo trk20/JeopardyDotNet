@@ -15,6 +15,7 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- NetWasm.UI and its browser host. -->
+    <PackageReference Include="MagicOnion.Client" Version="8.0.0-preview.1" />
     <PackageReference Include="NwUi.Browser" Version="0.21.0" />
     <ProjectReference Include="..\Jeopardy.Shared\Jeopardy.Shared.csproj" />
   </ItemGroup>

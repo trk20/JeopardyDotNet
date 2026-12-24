@@ -1,7 +1,7 @@
-using System.Text;
 using Jeopardy.Server.Game;
 using Jeopardy.Shared;
 using Jeopardy.Tests.Rules;
+using MessagePack;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +12,9 @@ namespace Jeopardy.Tests.Integration;
 
 public sealed class GameServerFactory : WebApplicationFactory<Program>
 {
+    // The in-memory test server has no address that a WebSocket client could connect to.
+    public GameServerFactory() => UseKestrel(port: 0);
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -38,17 +41,17 @@ public class GameServerTests
     public async Task Whole_game_plays_through_over_websockets_and_the_board_sees_only_the_answers_of_revealed_clues()
     {
         await using var app = new GameServerFactory();
-        await using var board = await TestClient.ConnectAsync(app, "board");
-        await using var host = await TestClient.ConnectAsync(app, "host");
+        await using var board = await TestClient<IBoardHub>.ConnectAsync(app);
+        await using var host = await TestClient<IHostHub>.ConnectAsync(app);
         await host.NextAsync<Welcome>();
         await using var ann = await JoinAsync(app, "Ann");
         await using var bob = await JoinAsync(app, "Bob");
         await using var cat = await JoinAsync(app, "Cat");
 
-        await ann.SendAsync(new PlayerCommand.CreateTeam("Red", TeamColour.Red));
+        ann.Hub.Send(new PlayerCommand.CreateTeam("Red", TeamColour.Red));
         var red = (await bob.NextPlayerAsync(s => s.Game.Teams.Count == 1)).Game.Teams[0].Id;
-        await bob.SendAsync(new PlayerCommand.JoinTeam(red));
-        await cat.SendAsync(new PlayerCommand.CreateTeam("Blue", TeamColour.Blue));
+        bob.Hub.Send(new PlayerCommand.JoinTeam(red));
+        cat.Hub.Send(new PlayerCommand.CreateTeam("Blue", TeamColour.Blue));
         await host.NextHostAsync(s => s.Game.Teams.Count == 2 && s.Game.Teams[0].Members.Count == 2);
 
         var draw = await host.AdvanceAsync(step => new HostCommand.StartGame(step));
@@ -57,42 +60,42 @@ public class GameServerTests
         var (picker, other) = first == red ? (ann, cat) : (cat, ann);
 
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
-        await picker.SendAsync(new PlayerCommand.SelectClue(RulesHarness.A100));
+        picker.Hub.Send(new PlayerCommand.SelectClue(RulesHarness.A100));
         await host.NextHostAsync(s => s.Game.Phase is PhaseView.ClueSelected);
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
         await host.AdvanceAsync(step => new HostCommand.OpenBuzzers(step));
 
-        await picker.SendAsync(new PlayerCommand.Buzz());
+        picker.Hub.Send(new PlayerCommand.Buzz());
         await host.NextHostAsync(s => s.Game.Phase is PhaseView.Answering);
         (await host.AdvanceAsync(step => new HostCommand.Judge(step, Correct: false)))
             .Game.Phase.ShouldBeOfType<PhaseView.BuzzersOpen>().LockedOut.Count.ShouldBe(1);
-        await other.SendAsync(new PlayerCommand.Buzz());
+        other.Hub.Send(new PlayerCommand.Buzz());
         await host.NextHostAsync(s => s.Game.Phase is PhaseView.Answering);
         var revealed = await host.AdvanceAsync(step => new HostCommand.Judge(step, Correct: true));
         revealed.Game.Control.ShouldBe(second);
         revealed.Game.Phase.ShouldBeOfType<PhaseView.Revealed>().Answer.ShouldBe("A one");
 
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
-        await other.SendAsync(new PlayerCommand.SelectClue(RulesHarness.A200DailyDouble));
+        other.Hub.Send(new PlayerCommand.SelectClue(RulesHarness.A200DailyDouble));
         await host.NextHostAsync(s => s.Game.Phase is PhaseView.ClueSelected);
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
         var wagering = await other.NextPlayerAsync(s => s.Game.Phase is PhaseView.DailyDoubleWager);
         wagering.You!.WagerLimit.ShouldBe(200);
-        await other.SendAsync(new PlayerCommand.SubmitWager(200));
+        other.Hub.Send(new PlayerCommand.SubmitWager(200));
         await host.NextHostAsync(s => s.Game.Phase is PhaseView.DailyDoubleAnswering);
         await host.AdvanceAsync(step => new HostCommand.Judge(step, Correct: true));
 
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
         await host.AdvanceAsync(step => new HostCommand.SkipToFinal(step));
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
-        await picker.SendAsync(new PlayerCommand.SubmitWager(500));
-        await other.SendAsync(new PlayerCommand.SubmitWager(300));
+        picker.Hub.Send(new PlayerCommand.SubmitWager(500));
+        other.Hub.Send(new PlayerCommand.SubmitWager(300));
         var wagered = await host.NextHostAsync(s => s.Game.Phase is PhaseView.FinalWagering { Submitted.Count: 2 });
         var firstBeforeFinal = wagered.Game.Teams.Single(t => t.Id == first).Score;
         var secondBeforeFinal = wagered.Game.Teams.Single(t => t.Id == second).Score;
         await host.AdvanceAsync(step => new HostCommand.CloseWagers(step));
-        await picker.SendAsync(new PlayerCommand.SubmitAnswer("A guess"));
-        await other.SendAsync(new PlayerCommand.SubmitAnswer("No idea"));
+        picker.Hub.Send(new PlayerCommand.SubmitAnswer("A guess"));
+        other.Hub.Send(new PlayerCommand.SubmitAnswer("No idea"));
         await host.NextHostAsync(s => s.Game.Phase is PhaseView.FinalClue { Submitted.Count: 2 });
         var judging = await host.AdvanceAsync(step => new HostCommand.CloseAnswers(step));
         ((PhaseView.FinalJudging)judging.Game.Phase).Current.Team.ShouldBe(first);
@@ -106,27 +109,27 @@ public class GameServerTests
         over.Game.Teams.Single(t => t.Id == second).Score.ShouldBe(secondBeforeFinal - 300);
 
         string[] unrevealed = ["B one", "B two", "Final answer"];
-        host.Received.ShouldContain(json => json.Contains("Final answer"));
-        board.Received.ShouldAllBe(json => !unrevealed.Any(json.Contains));
+        host.Received.ShouldContain(message => AsJson(message).Contains("Final answer"));
+        board.Received.ShouldAllBe(message => !unrevealed.Any(AsJson(message).Contains));
     }
 
     [Test]
     public async Task Player_who_reconnects_with_their_token_gets_the_same_seat()
     {
         await using var app = new GameServerFactory();
-        await using var host = await TestClient.ConnectAsync(app, "host");
+        await using var host = await TestClient<IHostHub>.ConnectAsync(app);
         string token;
         PlayerSeat seat;
         await using (var ann = await JoinAsync(app, "Ann"))
         {
-            await ann.SendAsync(new PlayerCommand.CreateTeam("Red", TeamColour.Red));
+            ann.Hub.Send(new PlayerCommand.CreateTeam("Red", TeamColour.Red));
             seat = (await ann.NextPlayerAsync(s => s.You?.Team is not null)).You!;
             token = ann.Token.ShouldNotBeNull();
         }
 
         await host.NextHostAsync(s => s.Game.Teams is [{ Members: [{ Connected: false }] }]);
 
-        await using var again = await TestClient.ConnectAsync(app, "player", token);
+        await using var again = await TestClient<IPlayerHub>.ConnectAsync(app, token);
         (await again.NextAsync<PlayerSnapshot>()).You.ShouldBe(seat);
         await host.NextHostAsync(s => s.Game.Teams is [{ Members: [{ Connected: true }] }]);
     }
@@ -136,15 +139,15 @@ public class GameServerTests
     {
         await using var app = new GameServerFactory();
         string firstToken;
-        await using (var first = await TestClient.ConnectAsync(app, "host"))
+        await using (var first = await TestClient<IHostHub>.ConnectAsync(app))
         {
             firstToken = (await first.NextAsync<Welcome>()).Token;
-            await using var intruder = await TestClient.ConnectAsync(app, "host");
+            await using var intruder = await TestClient<IHostHub>.ConnectAsync(app);
             (await intruder.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.HostTaken);
         }
 
         await using var replacement = await ConnectHostWhenFreeAsync(app);
-        await using var returning = await TestClient.ConnectAsync(app, "host", firstToken);
+        await using var returning = await TestClient<IHostHub>.ConnectAsync(app, firstToken);
         (await returning.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.HostTaken);
     }
 
@@ -152,11 +155,11 @@ public class GameServerTests
     public async Task Host_command_from_a_step_the_game_has_left_is_refused()
     {
         await using var app = new GameServerFactory();
-        await using var host = await TestClient.ConnectAsync(app, "host");
+        await using var host = await TestClient<IHostHub>.ConnectAsync(app);
         await using var ann = await JoinAsync(app, "Ann");
         await using var cat = await JoinAsync(app, "Cat");
-        await ann.SendAsync(new PlayerCommand.CreateTeam("Red", TeamColour.Red));
-        await cat.SendAsync(new PlayerCommand.CreateTeam("Blue", TeamColour.Blue));
+        ann.Hub.Send(new PlayerCommand.CreateTeam("Red", TeamColour.Red));
+        cat.Hub.Send(new PlayerCommand.CreateTeam("Blue", TeamColour.Blue));
         await host.NextHostAsync(s => s.Game.Teams.Count == 2);
         await host.AdvanceAsync(step => new HostCommand.StartGame(step));
         await host.AdvanceAsync(step => new HostCommand.Continue(step));
@@ -166,38 +169,37 @@ public class GameServerTests
         var judging = await host.AdvanceAsync(step => new HostCommand.CloseAnswers(step));
 
         // A late second click on "Correct" for the first team must not judge the next one.
-        await host.SendAsync(new HostCommand.Judge(judging.Game.Step, Correct: true));
-        await host.SendAsync(new HostCommand.Continue(judging.Game.Step + 1));
-        await host.SendAsync(new HostCommand.Judge(judging.Game.Step, Correct: true));
+        host.Hub.Send(new HostCommand.Judge(judging.Game.Step, Correct: true));
+        host.Hub.Send(new HostCommand.Continue(judging.Game.Step + 1));
+        host.Hub.Send(new HostCommand.Judge(judging.Game.Step, Correct: true));
 
         (await host.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.WrongPhase);
-        host.Received.Select(json => ProtocolJson.ReadServerMessage(Encoding.UTF8.GetBytes(json)))
-            .OfType<HostSnapshot>().Last().Game.Phase.ShouldBeOfType<PhaseView.FinalJudging>().Judged.Count.ShouldBe(1);
+        host.Received.OfType<HostSnapshot>().Last().Game.Phase.ShouldBeOfType<PhaseView.FinalJudging>().Judged.Count.ShouldBe(1);
     }
 
     [Test]
-    public async Task Malformed_commands_are_ignored_and_the_connection_keeps_working()
+    public async Task Invalid_commands_are_ignored_and_the_connection_keeps_working()
     {
         await using var app = new GameServerFactory();
-        await using var phone = await TestClient.ConnectAsync(app, "player");
+        await using var phone = await TestClient<IPlayerHub>.ConnectAsync(app);
         await phone.NextAsync<PlayerSnapshot>();
 
-        await phone.SendRawAsync("{}");
-        await phone.SendRawAsync("""{"type":"joinGame"}""");
-        await phone.SendRawAsync("""{"type":"joinGame","name":null}""");
-        await phone.SendRawAsync("""{"name":"Ann","type":"joinGame"}""");
+        phone.Hub.Send(null!);
+        phone.Hub.Send(new PlayerCommand.JoinGame(null!));
+        phone.Hub.Send(new PlayerCommand.JoinGame("Ann"));
         await phone.NextAsync<Welcome>();
-        await phone.SendRawAsync("""{"type":"createTeam","name":"Odd","colour":42}""");
+        phone.Hub.Send(new PlayerCommand.SelectClue(null!));
+        phone.Hub.Send(new PlayerCommand.CreateTeam("Odd", (TeamColour)42));
 
-        (await phone.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.UnknownColour);
+        await phone.NextAsync<Rejected>(m => m.Reason == Rejection.UnknownColour);
     }
 
     /// <summary>Connects a new host browser, retrying until the server has seen the last host leave.</summary>
-    private static async Task<TestClient> ConnectHostWhenFreeAsync(GameServerFactory app)
+    private static async Task<TestClient<IHostHub>> ConnectHostWhenFreeAsync(GameServerFactory app)
     {
         for (var attempt = 0; ; attempt++)
         {
-            var host = await TestClient.ConnectAsync(app, "host");
+            var host = await TestClient<IHostHub>.ConnectAsync(app);
             var reply = await host.NextAsync<ServerMessage>(m => m is Welcome or Rejected);
             if (reply is Welcome) return host;
             await host.DisposeAsync();
@@ -206,11 +208,13 @@ public class GameServerTests
         }
     }
 
-    private static async Task<TestClient> JoinAsync(GameServerFactory app, string name)
+    private static async Task<TestClient<IPlayerHub>> JoinAsync(GameServerFactory app, string name)
     {
-        var client = await TestClient.ConnectAsync(app, "player");
-        await client.SendAsync(new PlayerCommand.JoinGame(name));
+        var client = await TestClient<IPlayerHub>.ConnectAsync(app);
+        client.Hub.Send(new PlayerCommand.JoinGame(name));
         await client.NextAsync<Welcome>();
         return client;
     }
+
+    private static string AsJson(ServerMessage message) => MessagePackSerializer.ConvertToJson(MessagePackSerializer.Serialize(message));
 }

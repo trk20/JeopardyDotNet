@@ -4,7 +4,6 @@
     <!-- The server publishes the client into its output; build the client first so they never build it concurrently. -->
     <BuildDependency Project="Jeopardy.Client/Jeopardy.Client.csproj" />
   </Project>
-  <Project Path="Jeopardy.Generators/Jeopardy.Generators.csproj" />
   <Project Path="Jeopardy.Shared/Jeopardy.Shared.csproj" />
   <Project Path="Jeopardy.Tests/Jeopardy.Tests.csproj" />
 </Solution>

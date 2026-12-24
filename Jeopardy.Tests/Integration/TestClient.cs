@@ -1,31 +1,37 @@
-using System.Net.WebSockets;
-using System.Text;
 using System.Threading.Channels;
+using Grpc.Core;
+using Grpc.Net.Client;
+using GrpcWebSocketBridge.Client;
 using Jeopardy.Shared;
+using MagicOnion;
+using MagicOnion.Client;
+using MagicOnion.Serialization.MessagePack;
+using MessagePack;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Shouldly;
 
 namespace Jeopardy.Tests.Integration;
 
-/// <summary>Browser stand-in that talks to the game over a real WebSocket and records everything the server sent it.</summary>
-internal sealed class TestClient : IAsyncDisposable
+/// <summary>Browser stand-in that talks to a hub over a real WebSocket and records everything the server sent it.</summary>
+internal sealed class TestClient<THub> : IGameReceiver, IAsyncDisposable where THub : IStreamingHub<THub, IGameReceiver>
 {
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(5);
 
-    private readonly WebSocket socket;
+    // Without the null checks, so that tests can send commands that only a broken or hostile client would.
+    private static readonly MessagePackSerializerOptions Unchecked =
+        new(new MessagePackFormatterResolver(MessagePackFormatterFactory.Default) { ValidateNullableAnnotations = false });
+
     private readonly Channel<ServerMessage> inbox = Channel.CreateUnbounded<ServerMessage>();
-    private readonly List<string> received = [];
-    private readonly Task receiving;
+    private readonly List<ServerMessage> received = [];
+    private readonly GrpcChannel channel;
     private int latestStep;
 
-    private TestClient(WebSocket socket)
-    {
-        this.socket = socket;
-        receiving = ReceiveAsync();
-    }
+    private TestClient(GrpcChannel channel) => this.channel = channel;
 
-    /// <summary>Every message received so far, as the JSON the server sent.</summary>
-    public IReadOnlyList<string> Received
+    public THub Hub { get; private set; } = default!;
+
+    /// <summary>Every message received so far.</summary>
+    public IReadOnlyList<ServerMessage> Received
     {
         get
         {
@@ -35,16 +41,30 @@ internal sealed class TestClient : IAsyncDisposable
 
     public string? Token { get; private set; }
 
-    public static async Task<TestClient> ConnectAsync(WebApplicationFactory<Program> app, string role, string? token = null)
+    /// <summary>Step of the latest snapshot this client has seen.</summary>
+    public int LatestStep => Volatile.Read(ref latestStep);
+
+    public static async Task<TestClient<THub>> ConnectAsync(WebApplicationFactory<Program> app, string? token = null)
     {
-        var uri = new Uri(app.Server.BaseAddress, "ws/" + role + (token is null ? "" : "?token=" + token));
-        var socket = await app.Server.CreateWebSocketClient().ConnectAsync(uri, CancellationToken.None);
-        return new TestClient(socket);
+        app.StartServer();
+        var channel = GrpcChannel.ForAddress(
+            app.ClientOptions.BaseAddress, new GrpcChannelOptions { HttpHandler = new GrpcWebSocketBridgeHandler(forceWebSocketMode: true) });
+        var client = new TestClient<THub>(channel);
+        var headers = new Metadata();
+        if (token is not null) headers.Add(HubConnection.SeatTokenHeader, token);
+        client.Hub = await StreamingHubClient.ConnectAsync<THub, IGameReceiver>(
+            channel, client, option: new CallOptions(headers),
+            serializerProvider: MessagePackMagicOnionSerializerProvider.Default.WithOptions(Unchecked));
+        return client;
     }
 
-    public Task SendAsync(HostCommand command) => SendRawAsync(Encoding.UTF8.GetString(ProtocolJson.Serialize(command)));
-
-    public Task SendAsync(PlayerCommand command) => SendRawAsync(Encoding.UTF8.GetString(ProtocolJson.Serialize(command)));
+    public void OnMessage(ServerMessage message)
+    {
+        lock (received) received.Add(message);
+        if (message is ServerMessage.Welcome welcome) Token = welcome.Token;
+        if (message is IGameSnapshot snapshot) Volatile.Write(ref latestStep, snapshot.Game.Step);
+        inbox.Writer.TryWrite(message);
+    }
 
     /// <summary>Waits for the next message of the type that matches, skipping the others.</summary>
     public async Task<T> NextAsync<T>(Func<T, bool>? matches = null) where T : ServerMessage
@@ -64,67 +84,30 @@ internal sealed class TestClient : IAsyncDisposable
         }
     }
 
+    public async ValueTask DisposeAsync()
+    {
+        await Hub.DisposeAsync();
+        channel.Dispose();
+    }
+}
+
+internal static class TestClientExtensions
+{
     /// <summary>
     /// Sends a host command from the latest step this client has seen, and waits for the snapshot in which the game has
     /// moved on from it.
     /// </summary>
-    public async Task<ServerMessage.HostSnapshot> AdvanceAsync(Func<int, HostCommand.StepCommand> command)
+    public static async Task<ServerMessage.HostSnapshot> AdvanceAsync(
+        this TestClient<IHostHub> host, Func<int, HostCommand.StepCommand> command)
     {
-        var step = Volatile.Read(ref latestStep);
-        await SendAsync(command(step));
-        return await NextHostAsync(s => s.Game.Step > step);
+        var step = host.LatestStep;
+        host.Hub.Send(command(step));
+        return await host.NextHostAsync(s => s.Game.Step > step);
     }
 
-    public Task<ServerMessage.PlayerSnapshot> NextPlayerAsync(Func<ServerMessage.PlayerSnapshot, bool> matches) => NextAsync(matches);
+    public static Task<ServerMessage.HostSnapshot> NextHostAsync(
+        this TestClient<IHostHub> host, Func<ServerMessage.HostSnapshot, bool> matches) => host.NextAsync(matches);
 
-    public Task<ServerMessage.HostSnapshot> NextHostAsync(Func<ServerMessage.HostSnapshot, bool> matches) => NextAsync(matches);
-
-    public async ValueTask DisposeAsync()
-    {
-        if (socket.State == WebSocketState.Open)
-        {
-            await socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, null, CancellationToken.None);
-        }
-
-        await receiving;
-        socket.Dispose();
-    }
-
-    public Task SendRawAsync(string json) =>
-        socket.SendAsync(Encoding.UTF8.GetBytes(json), WebSocketMessageType.Text, endOfMessage: true, CancellationToken.None);
-
-    private async Task ReceiveAsync()
-    {
-        var buffer = new byte[64 * 1024];
-        try
-        {
-            while (socket.State == WebSocketState.Open)
-            {
-                using var message = new MemoryStream();
-                WebSocketReceiveResult result;
-                do
-                {
-                    result = await socket.ReceiveAsync(buffer, CancellationToken.None);
-                    if (result.MessageType == WebSocketMessageType.Close) return;
-                    message.Write(buffer, 0, result.Count);
-                }
-                while (!result.EndOfMessage);
-
-                var json = Encoding.UTF8.GetString(message.ToArray());
-                lock (received) received.Add(json);
-                var parsed = ProtocolJson.ReadServerMessage(message.ToArray())!;
-                if (parsed is ServerMessage.Welcome welcome) Token = welcome.Token;
-                if (parsed is IGameSnapshot snapshot) Volatile.Write(ref latestStep, snapshot.Game.Step);
-                inbox.Writer.TryWrite(parsed);
-            }
-        }
-        catch (Exception e) when (e is WebSocketException or OperationCanceledException or IOException)
-        {
-            // The server went away at the end of the test.
-        }
-        finally
-        {
-            inbox.Writer.TryComplete();
-        }
-    }
+    public static Task<ServerMessage.PlayerSnapshot> NextPlayerAsync(
+        this TestClient<IPlayerHub> player, Func<ServerMessage.PlayerSnapshot, bool> matches) => player.NextAsync(matches);
 }

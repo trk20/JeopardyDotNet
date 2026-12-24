@@ -62,7 +62,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
     {
         game = GameState.New([.. catalog]);
         seats = new Seats();
-        foreach (var connection in viewers.Keys) connection.Close();
+        foreach (var connection in viewers.Keys) connection.Abort();
         viewers.Clear();
     }
 
@@ -82,8 +82,8 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
                 connection.Send(new ServerMessage.Welcome(seats.IssueHostToken()));
                 break;
             case ClientRole.Host:
+                // The refused client disconnects by itself. Until then it has no viewer, so its commands are ignored.
                 connection.Send(new ServerMessage.Rejected(Rejection.HostTaken));
-                connection.Close();
                 return;
             case ClientRole.Player:
                 viewers[connection] = new Viewer.Player(seats.FindPlayer(token));

@@ -1,10 +1,10 @@
-using System.Text;
 using Jeopardy.Shared;
+using MessagePack;
 using Shouldly;
 
 namespace Jeopardy.Tests.Protocol;
 
-public class ProtocolJsonTests
+public class ProtocolTests
 {
     private static readonly TeamId Red = new(Guid.NewGuid());
     private static readonly TeamId Blue = new(Guid.NewGuid());
@@ -40,7 +40,6 @@ public class ProtocolJsonTests
     [
         new ServerMessage.Welcome("seat-token"),
         new ServerMessage.Rejected(Rejection.TeamLockedOut),
-        new ServerMessage.Heartbeat(),
         .. Phases.Select((phase, i) => new ServerMessage.BoardSnapshot(Game(i, phase))),
         new ServerMessage.HostSnapshot(
             Game(40, new PhaseView.Board()),
@@ -103,55 +102,19 @@ public class ProtocolJsonTests
     [Test]
     public void Every_message_reads_back_as_it_was_written()
     {
-        foreach (var message in ServerMessages)
-        {
-            RoundTrip(message, ProtocolJson.Serialize, json => ProtocolJson.ReadServerMessage(json));
-        }
-
-        foreach (var command in HostCommands)
-        {
-            RoundTrip(command, ProtocolJson.Serialize, json => ProtocolJson.ReadHostCommand(json));
-        }
-
-        foreach (var command in PlayerCommands)
-        {
-            RoundTrip(command, ProtocolJson.Serialize, json => ProtocolJson.ReadPlayerCommand(json));
-        }
+        foreach (var message in ServerMessages) ShouldRoundTrip(message);
+        foreach (var command in HostCommands) ShouldRoundTrip(command);
+        foreach (var command in PlayerCommands) ShouldRoundTrip(command);
     }
 
-    [Test]
-    [Arguments("")]
-    [Arguments("not json")]
-    [Arguments("[]")]
-    [Arguments("{}")]
-    [Arguments("""{"type":"pickClue"}""")]
-    [Arguments("""{"type":"pickClue","step":null,"clue":{"category":1,"row":2}}""")]
-    [Arguments("""{"type":"pickClue","step":"3","clue":{"category":1,"row":2}}""")]
-    [Arguments("""{"type":"pickClue","step":3,"clue":{"category":1}}""")]
-    [Arguments("""{"type":"pickClue","step":3.5,"clue":{"category":1,"row":2}}""")]
-    [Arguments("""{"type":"judge","step":3,"correct":"yes"}""")]
-    [Arguments("""{"type":"assignLeader","team":"not a guid","player":"6f9619ff-8b86-d011-b42d-00cf4fc964ff"}""")]
-    [Arguments("""{"type":"launchMissiles","step":3}""")]
-    public void Malformed_host_commands_read_as_null(string json) =>
-        ProtocolJson.ReadHostCommand(Encoding.UTF8.GetBytes(json)).ShouldBeNull();
-
-    [Test]
-    public void Commands_read_with_type_anywhere_and_colours_by_name_or_number()
+    private static void ShouldRoundTrip<T>(T message) where T : class
     {
-        ProtocolJson.ReadHostCommand(Encoding.UTF8.GetBytes("""{"step":3,"correct":false,"type":"judge"}"""))
-            .ShouldBe(new HostCommand.Judge(3, false));
-        ProtocolJson.ReadPlayerCommand(Encoding.UTF8.GetBytes("""{"type":"changeTeamColour","colour":"orange"}"""))
-            .ShouldBe(new PlayerCommand.ChangeTeamColour(TeamColour.Orange));
-        ProtocolJson.ReadPlayerCommand(Encoding.UTF8.GetBytes("""{"type":"changeTeamColour","colour":42}"""))
-            .ShouldBe(new PlayerCommand.ChangeTeamColour((TeamColour)42));
-    }
-
-    private static void RoundTrip<T>(T message, Func<T, byte[]> write, Func<byte[], T?> read) where T : class
-    {
-        var json = write(message);
-        var readBack = read(json).ShouldNotBeNull(Encoding.UTF8.GetString(json));
+        // The browser's options, which only support types that the source generator has seen.
+        var options = MessagePackSerializerOptions.DefaultAot;
+        var written = MessagePackSerializer.Serialize(message, options);
+        var readBack = MessagePackSerializer.Deserialize<T>(written, options).ShouldNotBeNull();
         readBack.GetType().ShouldBe(message.GetType());
-        Encoding.UTF8.GetString(write(readBack)).ShouldBe(Encoding.UTF8.GetString(json));
+        MessagePackSerializer.Serialize(readBack, options).ShouldBe(written);
     }
 
     private static GameView Game(int step, PhaseView phase) => new(

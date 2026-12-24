@@ -7,8 +7,8 @@ public interface IClientConnection
 {
     void Send(ServerMessage message);
 
-    /// <summary>Close the connection once the queued messages have been sent.</summary>
-    void Close();
+    /// <summary>Close the connection at once, without sending the queued messages.</summary>
+    void Abort();
 }
 
 public enum ClientRole

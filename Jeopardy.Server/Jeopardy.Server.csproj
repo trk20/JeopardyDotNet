@@ -12,6 +12,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NwUi.AspNetCore" Version="0.21.0" />
+    <PackageReference Include="MagicOnion.Server" Version="8.0.0-preview.1" />
+    <PackageReference Include="GrpcWebSocketBridge.AspNetCore" Version="1.4.1" />
     <PackageReference Include="QRCoder" Version="1.7.0" />
     <ProjectReference Include="..\Jeopardy.Shared\Jeopardy.Shared.csproj" />
   </ItemGroup>

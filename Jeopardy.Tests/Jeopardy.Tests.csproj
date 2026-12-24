@@ -10,6 +10,8 @@
   <ItemGroup>
     <PackageReference Include="TUnit" Version="1.92.1" />
     <PackageReference Include="Shouldly" Version="5.0.0-preview.2" />
+    <PackageReference Include="MagicOnion.Client" Version="8.0.0-preview.1" />
+    <PackageReference Include="GrpcWebSocketBridge.Client" Version="1.4.1" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>

@@ -1,6 +1,7 @@
 using Jeopardy.Server.Boards;
 using Jeopardy.Server.Game;
 using Jeopardy.Server.Hosting;
+using Jeopardy.Shared;
 using Microsoft.AspNetCore.ResponseCompression;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,6 +11,13 @@ builder.Services.AddResponseCompression(o =>
     o.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["text/javascript", "application/wasm"]);
 });
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddGrpc(o => o.MaxReceiveMessageSize = 16 * 1024);
+builder.Services.AddMagicOnion(o =>
+{
+    o.EnableStreamingHubHeartbeat = true;
+    o.StreamingHubHeartbeatInterval = TimeSpan.FromMilliseconds(HubConnection.HeartbeatIntervalMs);
+    o.StreamingHubHeartbeatTimeout = TimeSpan.FromMilliseconds(HubConnection.HeartbeatIntervalMs);
+});
 builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton<IReadOnlyList<BoardDefinition>>(BoardCatalog.FindBoards(typeof(Program).Assembly));
 builder.Services.AddSingleton<GameActor>();
@@ -19,13 +27,17 @@ var app = builder.Build();
 
 app.UseResponseCompression();
 
-// Short keep-alives so that a phone that went to sleep shows as disconnected soon after. This comes before the dev
-// server, which adds WebSockets with the default options, because the first to run applies its options.
+// Show phones as having disconnected quickly with short keep-alives
 app.UseWebSockets(new WebSocketOptions
 {
     KeepAliveInterval = TimeSpan.FromSeconds(10),
     KeepAliveTimeout = TimeSpan.FromSeconds(10),
 });
+
+// gRPC over ws - browsers can't make streaming gRPC calls normally
+app.UseGrpcWebSocketRequestRoutingEnabler();
+app.UseRouting();
+app.UseGrpcWebSocketBridge();
 
 if (app.Environment.IsDevelopment())
 {
@@ -36,13 +48,12 @@ if (app.Environment.IsDevelopment())
     app.MapPost("/dev/reset", (GameActor actor) => actor.Post(new ActorMessage.Reset()));
 }
 
-app.MapGameSocket();
+app.MapMagicOnionService();
 app.MapJoinEndpoints();
 
-// The NetWasm.UI client (NetWasmUIClientProject in Jeopardy.Server.csproj): its files, and index.html for every other path.
+// The precompressed NetWasm.UI client
 app.UsePrecompressedClientFiles();
 app.MapNetWasmUI();
 
 app.Run();
 
-public partial class Program;
