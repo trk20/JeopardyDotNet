@@ -14,7 +14,7 @@ Typical setup:
 
 Nobody has to install anything: players scan a QR code to join.
 
-Server is ASP.NET Core, browser side is compiled to WebAssembly with [NetWasm.UI](https://github.com/matengo/NetWasm.UI), using only minimal JS interop where needed for sound, WebSockets, and local storage. Server and clients talk to each other via [MagicOnion](https://github.com/Cysharp/MagicOnion) streaming hubs. The server runs one game at a time, with the current game state kept in memory.
+Server is ASP.NET Core, browser side is compiled to WebAssembly with [NetWasm.UI](https://github.com/matengo/NetWasm.UI), using only minimal JS interop where needed for sound, WebSockets, and local storage. Server and clients talk to each other via [MagicOnion](https://github.com/Cysharp/MagicOnion) streaming hubs (bridged over WebSocket). The server runs one game at a time, with the current game state kept in memory.
 
 > **Unofficial fan project.** Not affiliated with, sponsored by or endorsed by Jeopardy Productions, Inc., Sony Pictures Television or anyone else involved in the show. "Jeopardy!" is a trademark of its owner. This project does not include any clues, audio or video from the show.
 
@@ -113,13 +113,13 @@ Then join as the host from `/host?password=cake`. You can also set it with the `
 
 ## Boards
 
-A board is a single C# file in [boards](boards). To add another one, copy [Quick.cs](boards/Quick.cs), rename the class and its `Id`, write your clues, and restart the server if it was running. The server finds all the boards present in the folder, so your new board will become available for the host to select.
+A board is a single C# file in [boards/](boards). To add another one, copy [Quick.cs](boards/Quick.cs), rename the class and its `Id`, write your clues, and restart the server if it was running. The server finds all the boards present in the folder, so your new board will become available for the host to select.
 
 Every board except the two examples is gitignored.
 
 ## Sound
 
-Sounds are not included in the project to avoid committing copyrighted music and sound effects. To add your own, put any of these files in `Jeopardy.Client/local-sounds` (gitignored), and rebuild. If a sound is missing, the board will be silent at that point in the game.
+Sounds are not included in the project to avoid committing copyrighted music and sound effects. To add your own, put any of these files in `Jeopardy.Client/local-sounds/` (gitignored), and rebuild. If a sound is missing, the board will be silent at that point in the game.
 
 | File | Plays |
 | --- | --- |
