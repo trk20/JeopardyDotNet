@@ -14,7 +14,12 @@ public abstract class GameHub<THub>(GameActor actor, ClientRole role) : Streamin
     protected override ValueTask OnConnected()
     {
         connection = new HubClientConnection(Client, Context.CallContext.GetHttpContext());
-        actor.Post(new ActorMessage.Connected(connection, role, Context.CallContext.RequestHeaders.GetValue(HubConnection.SeatTokenHeader)));
+        var headers = Context.CallContext.RequestHeaders;
+        actor.Post(new ActorMessage.Connected(
+            connection,
+            role,
+            Token: headers.GetValue(HubConnection.SeatTokenHeader),
+            HostPassword: headers.GetValue(HubConnection.HostPasswordHeader) is { } password ? Uri.UnescapeDataString(password) : null));
         return ValueTask.CompletedTask;
     }
 

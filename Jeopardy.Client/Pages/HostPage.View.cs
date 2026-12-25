@@ -51,7 +51,7 @@ public sealed partial class HostPage : Component
             Switch(() => Refused ? HostView.Refused : Game is null ? HostView.Connecting : HostView.Game, shown => shown switch
             {
                 HostView.Refused => P(Class("host-message"),
-                    "Someone else is hosting this game."),
+                    Text(() => session.Notice.Value is { } notice ? Rejections.Describe(notice.Reason) : "")),
                 HostView.Connecting => P(Class("host-message muted"), "Connecting…"),
                 _ => GameLayout(),
             }),

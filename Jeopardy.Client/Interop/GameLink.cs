@@ -34,7 +34,7 @@ public sealed class GameLink<THub> : IDisposable where THub : class, IStreamingH
     private const int FirstMessageLimitMs = 8_000;
 
     private readonly string origin;
-    private readonly Func<string?> seatToken;
+    private readonly Func<Metadata> headers;
     private readonly Action<ServerMessage> onMessage;
     private readonly Signal<LinkStatus> status = new(LinkStatus.Connecting);
     private Attempt? current;
@@ -42,12 +42,12 @@ public sealed class GameLink<THub> : IDisposable where THub : class, IStreamingH
     private IDisposable? silenceLimit;
     private int failures;
 
-    /// <param name="seatToken">Token to connect with, checked before each attempt so that it can be a newer one.</param>
+    /// <param name="headers">The headers to connect with, read before each attempt so that the seat token can be a newer one.</param>
     /// <param name="onMessage">Batched handler for each message.</param>
-    public GameLink(string origin, Func<string?> seatToken, Action<ServerMessage> onMessage)
+    public GameLink(string origin, Func<Metadata> headers, Action<ServerMessage> onMessage)
     {
         this.origin = origin;
-        this.seatToken = seatToken;
+        this.headers = headers;
         this.onMessage = onMessage;
         Connect();
     }
@@ -74,7 +74,7 @@ public sealed class GameLink<THub> : IDisposable where THub : class, IStreamingH
         Release();
         current = new Attempt(this);
         RestartSilenceLimit(FirstMessageLimitMs);
-        _ = current.RunAsync(seatToken());
+        _ = current.RunAsync(headers());
     }
 
     private void RestartSilenceLimit(int limitMs)
@@ -115,10 +115,8 @@ public sealed class GameLink<THub> : IDisposable where THub : class, IStreamingH
 
         public THub? Hub { get; private set; }
 
-        public async Task RunAsync(string? token)
+        public async Task RunAsync(Metadata headers)
         {
-            var headers = new Metadata();
-            if (token is not null) headers.Add(HubConnection.SeatTokenHeader, token);
             var options = new StreamingHubClientOptions(
                     host: null,
                     new CallOptions(headers),

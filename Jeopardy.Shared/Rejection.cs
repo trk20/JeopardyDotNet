@@ -7,6 +7,7 @@ public enum Rejection
     NotJoined,
     AlreadyJoined,
     HostTaken,
+    WrongHostPassword,
     NameRequired,
     NameTaken,
     TeamNameTaken,

@@ -15,7 +15,7 @@ public sealed class AppRoot : Component
                 NotFound,
                 Route("/", () => new PlayerPage().Render()),
                 Route("/board", () => new BoardPage().Render()),
-                Route("/host", () => new HostPage().Render()))); // limited to one connection, no auth (game is for LAN anyway)
+                Route("/host", p => new HostPage { Password = RouteQuery.Parse(p.Query)["password"] }.Render())));
 
     private static Node NotFound() =>
         Section(

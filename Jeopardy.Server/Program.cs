@@ -20,6 +20,7 @@ builder.Services.AddMagicOnion(o =>
 });
 builder.Services.AddSingleton(Random.Shared);
 builder.Services.AddSingleton<IReadOnlyList<BoardDefinition>>(BoardCatalog.FindBoards(typeof(Program).Assembly));
+builder.Services.AddSingleton(new HostAccess(builder.Configuration["HostPassword"]));
 builder.Services.AddSingleton<GameActor>();
 builder.Services.AddHostedService(services => services.GetRequiredService<GameActor>());
 

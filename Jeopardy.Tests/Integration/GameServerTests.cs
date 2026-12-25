@@ -15,8 +15,11 @@ public sealed class GameServerFactory : WebApplicationFactory<Program>
     // The in-memory test server has no address that a WebSocket client could connect to.
     public GameServerFactory() => UseKestrel(port: 0);
 
+    public string? HostPassword { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        builder.UseSetting("HostPassword", HostPassword);
         builder.UseEnvironment("Testing");
         builder.ConfigureServices(services =>
         {
@@ -149,6 +152,22 @@ public class GameServerTests
         await using var replacement = await ConnectHostWhenFreeAsync(app);
         await using var returning = await TestClient<IHostHub>.ConnectAsync(app, firstToken);
         (await returning.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.HostTaken);
+    }
+
+    [Test]
+    public async Task Host_with_a_password_set_needs_it_until_they_have_a_seat()
+    {
+        await using var app = new GameServerFactory { HostPassword = "crème brûlée & 50%" };
+        await using var missing = await TestClient<IHostHub>.ConnectAsync(app);
+        (await missing.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.WrongHostPassword);
+        await using var wrong = await TestClient<IHostHub>.ConnectAsync(app, hostPassword: "cake");
+        (await wrong.NextAsync<Rejected>()).Reason.ShouldBe(Rejection.WrongHostPassword);
+        wrong.Received.ShouldNotContain(m => m is HostSnapshot);
+
+        await using var host = await TestClient<IHostHub>.ConnectAsync(app, hostPassword: app.HostPassword);
+        var token = (await host.NextAsync<Welcome>()).Token;
+        await using var returning = await TestClient<IHostHub>.ConnectAsync(app, token);
+        await returning.NextAsync<HostSnapshot>();
     }
 
     [Test]

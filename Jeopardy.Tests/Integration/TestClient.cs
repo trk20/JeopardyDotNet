@@ -44,7 +44,7 @@ internal sealed class TestClient<THub> : IGameReceiver, IAsyncDisposable where T
     /// <summary>Step of the latest snapshot this client has seen.</summary>
     public int LatestStep => Volatile.Read(ref latestStep);
 
-    public static async Task<TestClient<THub>> ConnectAsync(WebApplicationFactory<Program> app, string? token = null)
+    public static async Task<TestClient<THub>> ConnectAsync(WebApplicationFactory<Program> app, string? token = null, string? hostPassword = null)
     {
         app.StartServer();
         var channel = GrpcChannel.ForAddress(
@@ -52,6 +52,7 @@ internal sealed class TestClient<THub> : IGameReceiver, IAsyncDisposable where T
         var client = new TestClient<THub>(channel);
         var headers = new Metadata();
         if (token is not null) headers.Add(HubConnection.SeatTokenHeader, token);
+        if (hostPassword is not null) headers.Add(HubConnection.HostPasswordHeader, Uri.EscapeDataString(hostPassword));
         client.Hub = await StreamingHubClient.ConnectAsync<THub, IGameReceiver>(
             channel, client, option: new CallOptions(headers),
             serializerProvider: MessagePackMagicOnionSerializerProvider.Default.WithOptions(Unchecked));

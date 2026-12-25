@@ -61,7 +61,7 @@ Then open http://localhost:5203:
 | Page | For |
 | --- | --- |
 | `/board` | The TV or projector. It shows a QR code that phones scan to join. |
-| `/host` | The host's controls. Only one host can be connected at a time (currently no authentication). |
+| `/host` | The host's controls. Only one host can be connected at a time, and you can [set a password](#host-password). |
 | `/` | Normal players. |
 
 If you're making changes to the code, use `dotnet watch --project Jeopardy.Server --no-hot-reload` instead, which rebuilds and reloads the pages when a file changes.
@@ -87,6 +87,16 @@ tools/lan.sh status
 ```
 
 For other operating systems or firewall setups, you'll need to manually allow traffic on port 5203 from the local network.
+
+### Host password
+
+Anyone on the network can open `/host` if the host isn't already connected. To keep players from grabbing the host controls by guessing the URL, start the server with a password so that only someone with the password can connect as the host:
+
+```sh
+dotnet run -c Release --project Jeopardy.Server --launch-profile party -- --HostPassword=cake
+```
+
+Then join as the host from `/host?password=cake`. You can also set it with the `HostPassword` environment variable. It's sent unencrypted, so don't use a real password.
 
 ## Boards
 

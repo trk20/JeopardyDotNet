@@ -248,6 +248,7 @@ public static class Rejections
         Rejection.NotJoined => "Join the game first.",
         Rejection.AlreadyJoined => "You've already joined, what's going on?",
         Rejection.HostTaken => "Someone else is already hosting this game.",
+        Rejection.WrongHostPassword => "Wrong or missing host password. Add it as a query parameter like /host?password=…",
         Rejection.NameRequired => "Enter a name.",
         Rejection.NameTaken => "Someone already has that name.",
         Rejection.TeamNameTaken => "There's already a team with that name.",

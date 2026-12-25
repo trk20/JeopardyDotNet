@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Grpc.Core;
 using Jeopardy.Client.Interop;
 using Jeopardy.Client.Views;
 using Jeopardy.Shared;
@@ -31,10 +32,18 @@ public abstract class Session<THub, TSnapshot> : IDisposable
     private int? firstStep;
 
     /// <param name="tokenKey">The key of the seat token in localStorage if it exists.</param>
-    protected Session(ServerAddress server, string? tokenKey)
+    protected Session(ServerAddress server, string? tokenKey, string? hostPassword = null)
     {
         this.tokenKey = tokenKey;
-        link = new GameLink<THub>(server.Origin, () => tokenKey is null ? null : BrowserJs.LoadItem(tokenKey), Receive);
+        link = new GameLink<THub>(server.Origin, () => ConnectionHeaders(tokenKey, hostPassword), Receive);
+    }
+
+    private static Metadata ConnectionHeaders(string? tokenKey, string? hostPassword)
+    {
+        var headers = new Metadata();
+        if (tokenKey is not null && BrowserJs.LoadItem(tokenKey) is { } token) headers.Add(HubConnection.SeatTokenHeader, token);
+        if (hostPassword is not null) headers.Add(HubConnection.HostPasswordHeader, Uri.EscapeDataString(hostPassword));
+        return headers;
     }
 
     public IReadOnlySignal<TSnapshot?> Snapshot => snapshot;
@@ -79,7 +88,7 @@ public abstract class Session<THub, TSnapshot> : IDisposable
             case ServerMessage.Welcome w when tokenKey is not null:
                 BrowserJs.SaveItem(tokenKey, w.Token);
                 break;
-            case ServerMessage.Rejected { Reason: Rejection.HostTaken } r:
+            case ServerMessage.Rejected { Reason: Rejection.HostTaken or Rejection.WrongHostPassword } r:
                 link.Stop();
                 notice.Value = new Notice(r.Reason, (notice.Peek()?.Number ?? 0) + 1);
                 break;
@@ -96,7 +105,8 @@ public abstract class Session<THub, TSnapshot> : IDisposable
 
 public sealed class BoardSession(ServerAddress server) : Session<IBoardHub, ServerMessage.BoardSnapshot>(server, tokenKey: null);
 
-public sealed class HostSession(ServerAddress server) : Session<IHostHub, ServerMessage.HostSnapshot>(server, "jeopardy.host-token")
+public sealed class HostSession(ServerAddress server, string? password)
+    : Session<IHostHub, ServerMessage.HostSnapshot>(server, "jeopardy.host-token", password)
 {
     public void Send(HostCommand command) => Send(hub => hub.Send(command));
 }

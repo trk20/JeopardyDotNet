@@ -25,6 +25,9 @@ public static class HubConnection
     /// <summary>The header of the connection request that carries the client's seat token.</summary>
     public const string SeatTokenHeader = "seat-token";
 
+    /// <summary>The ASCII header of the connection request with the host password.</summary>
+    public const string HostPasswordHeader = "host-password";
+
     /// <summary>The time between the server's heartbeats, which let a client differentiate a quiet connection from a dead one.</summary>
     public const int HeartbeatIntervalMs = 10_000;
 }

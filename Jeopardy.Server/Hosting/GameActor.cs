@@ -9,7 +9,7 @@ namespace Jeopardy.Server.Hosting;
 /// Handles messages one at a time from a single channel, applies commands through
 /// <see cref="GameRules"/> and sends every connection a fresh snapshot after each change.
 /// </summary>
-public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random random, ILogger<GameActor> logger)
+public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, HostAccess hostAccess, Random random, ILogger<GameActor> logger)
     : BackgroundService
 {
     private readonly Channel<ActorMessage> inbox = Channel.CreateUnbounded<ActorMessage>(new() { SingleReader = true });
@@ -40,7 +40,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
         switch (message)
         {
             case ActorMessage.Connected m:
-                Connect(m.Connection, m.Role, m.Token);
+                Connect(m.Connection, m.Role, m.Token, m.HostPassword);
                 break;
             case ActorMessage.Reset:
                 StartOver();
@@ -66,7 +66,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
         viewers.Clear();
     }
 
-    private void Connect(IClientConnection connection, ClientRole role, string? token)
+    private void Connect(IClientConnection connection, ClientRole role, string? token, string? hostPassword)
     {
         switch (role)
         {
@@ -76,6 +76,9 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
             case ClientRole.Host when seats.IsHost(token):
                 viewers[connection] = new Viewer.Host();
                 break;
+            case ClientRole.Host when !hostAccess.Allows(hostPassword):
+                connection.Send(new ServerMessage.Rejected(Rejection.WrongHostPassword));
+                return;
             // A host whose browser lost its token gets the seat back as long as no other host is connected.
             case ClientRole.Host when !viewers.Values.Any(v => v is Viewer.Host):
                 viewers[connection] = new Viewer.Host();
@@ -222,7 +225,7 @@ public sealed class GameActor(IReadOnlyList<BoardDefinition> catalog, Random ran
 
 public abstract record ActorMessage
 {
-    public sealed record Connected(IClientConnection Connection, ClientRole Role, string? Token) : ActorMessage;
+    public sealed record Connected(IClientConnection Connection, ClientRole Role, string? Token, string? HostPassword) : ActorMessage;
 
     public sealed record Disconnected(IClientConnection Connection) : ActorMessage;
 

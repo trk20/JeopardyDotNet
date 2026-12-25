@@ -30,10 +30,12 @@ public sealed partial class HostPage
     private readonly Signal<PlayerId?> confirmingTeamRemoval = new(null);
     private long teamRemovalArmedAt;
 
+    public string? Password { get; init; }
+
     private void Start(ServerAddress server)
     {
         this.server = server;
-        session = new HostSession(server);
+        session = new HostSession(server, Password);
         OnCleanup(session.Dispose);
         _ = new Effect(DisarmSkipOffTheBoard);
     }
