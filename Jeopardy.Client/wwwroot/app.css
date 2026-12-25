@@ -179,7 +179,6 @@ body:has(#app > *) .boot {
 .team-option,
 .standing,
 .host-team,
-.tv-team,
 .tv-judged-row,
 .toast,
 .btn,
@@ -1611,15 +1610,17 @@ body:has(#app > *) .boot {
   font-size: 9vh;
 }
 
+/* Sized in cqh, so that the QR code fills the height left by the podiums and the sound prompt. */
 .tv-lobby {
+  container-type: size;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-evenly;
-  gap: 3vh;
 }
 .tv-lobby .wordmark {
-  font-size: 14vh;
+  font-size: 17cqh;
+  line-height: 1.1;
 }
 .tv-join {
   display: flex;
@@ -1627,7 +1628,7 @@ body:has(#app > *) .boot {
   gap: 4vw;
 }
 .join-code {
-  height: 40vh;
+  height: min(60cqh, 38cqw);
   aspect-ratio: 1;
   padding: 1.2vh;
   background: #fff;
@@ -1640,119 +1641,53 @@ body:has(#app > *) .boot {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.4vh;
+  gap: 2cqh;
 }
 .join-call {
   font-family: var(--display);
   text-transform: uppercase;
-  font-size: 9vh;
+  font-size: min(14cqh, 8cqw);
   line-height: 1;
   color: var(--gold);
   text-shadow: var(--hard-shadow);
-  margin-bottom: 2vh;
+  margin-bottom: 2cqh;
 }
 .join-url {
   font-family: var(--display);
-  font-size: 6vh;
+  font-size: min(9cqh, 5.5cqw);
   letter-spacing: 0.02em;
-  padding: 0.6vh 3vw;
+  padding: 0.6vh 2vw;
   text-shadow: var(--hard-shadow);
 }
-.tv-teams {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2vw;
-  justify-content: center;
-  width: 100%;
+.lobby-stage {
+  align-items: stretch;
 }
-.tv-team {
-  min-width: 24vw;
-  max-width: 32vw;
-  min-height: 22vh;
-  padding: 3.6vh 2vw 3vh;
-  background:
-    linear-gradient(var(--team), var(--team)) top / 100% 0.8vh no-repeat,
-    var(--surface);
+.lobby-stage .podium {
   animation: card-in 0.4s cubic-bezier(0.2, 1.2, 0.4, 1) both;
 }
-.tv-team-name {
+.lobby-stage .podium-front {
+  flex: 1;
+}
+.podium-team {
   font-family: var(--display);
-  font-weight: 400;
-  font-size: 6.4vh;
+  font-size: min(5vh, 12cqi);
+  line-height: 1.15;
+  text-align: center;
   text-transform: uppercase;
   color: var(--team);
 }
-.tv-team-members {
-  font-size: 3.2vh;
+.podium-members {
+  flex: 1;
+  font-size: min(2.8vh, 10cqi);
+  text-align: center;
   color: var(--muted);
-  margin-top: 0.4vh;
 }
-.tv-team-name,
-.tv-team-members {
+.podium-team,
+.podium-members {
   overflow-wrap: anywhere;
 }
-.tv-lobby:has(.tv-team) {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  column-gap: 4vw;
-  row-gap: 2vh;
-  align-items: center;
-  justify-items: center;
-}
-.tv-lobby:has(.tv-team) .wordmark {
-  grid-column: 1;
-  grid-row: 1;
-  font-size: 10vh;
-}
-.tv-lobby:has(.tv-team) .tv-join {
-  grid-column: 1;
-  grid-row: 2 / 4;
-  flex-direction: column;
-  gap: 3vh;
-}
-.tv-lobby:has(.tv-team) .tv-join-text {
-  align-items: center;
-  text-align: center;
-}
-.tv-lobby:has(.tv-team) .join-call {
-  font-size: 6vh;
-  margin-bottom: 0;
-}
-.tv-lobby:has(.tv-team) .join-url {
-  font-size: 4.4vh;
-}
-.tv-lobby:has(.tv-team) .tv-teams {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  align-self: stretch;
-  justify-self: stretch;
-  display: grid;
-  gap: 1.6vh 1.6vw;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-}
-.tv-lobby:has(.tv-team) .tv-teams:has(> :nth-child(5)) {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.tv-lobby:has(.tv-team) .tv-team {
-  min-width: 0;
-  max-width: none;
-  min-height: 0;
-  max-height: 22vh;
-  padding: 2.4vh 2vw 2vh;
-  overflow: hidden;
-}
-.tv-lobby:has(.tv-team) .tv-team-name {
-  font-size: 5vh;
-  line-height: 1.05;
-}
-.tv-lobby:has(.tv-team) .tv-team-members {
-  font-size: 2.6vh;
-}
-.tv-lobby:has(.tv-team) .tv-unassigned {
-  grid-column: 2;
-  grid-row: 3;
+.tv-footer:has(.lobby-stage) {
+  padding-top: 2.5vh;
 }
 .tv-unassigned {
   font-size: 2.4vh;

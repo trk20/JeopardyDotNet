@@ -17,7 +17,7 @@ namespace Jeopardy.Client.Pages;
 
 public sealed class BoardPage : Component
 {
-    private enum TvScreen
+    private enum CurrentBoardScreen
     {
         Connecting,
         Lobby,
@@ -34,7 +34,7 @@ public sealed class BoardPage : Component
     private ServerAddress server = null!;
     private BoardSession session = null!;
     private BoardSounds sounds = null!;
-    private Computed<TvScreen> screen = null!;
+    private Computed<CurrentBoardScreen> screen = null!;
 
     protected override Node Build()
     {
@@ -44,45 +44,47 @@ public sealed class BoardPage : Component
         sounds = new BoardSounds();
         OnCleanup(sounds.Dispose);
         _ = new Effect(() => sounds.Follow(Game));
-        screen = new Computed<TvScreen>(() => ScreenFor(session.Snapshot.Value?.Game.Phase));
+        screen = new Computed<CurrentBoardScreen>(() => ScreenFor(session.Snapshot.Value?.Game.Phase));
 
         return Div(Class("tv"),
             new LinkBanner { Status = new(() => session.Status.Value) },
-            When(() => sounds.IsBlocked.Value && screen.Value is not TvScreen.Lobby, () => SoundPrompt("tv-sound-hint")),
+            When(() => sounds.IsBlocked.Value && screen.Value is not CurrentBoardScreen.Lobby, () => SoundPrompt("tv-sound-hint")),
             Main(Class("tv-main"), Switch(() => screen.Value, ScreenView)),
-            When(() => sounds.IsBlocked.Value && screen.Value is TvScreen.Lobby, () => SoundPrompt("tv-sound-banner")),
-            When(() => screen.Value is not (TvScreen.Connecting or TvScreen.Lobby or TvScreen.GameOver),
+            When(() => sounds.IsBlocked.Value && screen.Value is CurrentBoardScreen.Lobby, () => SoundPrompt("tv-sound-banner")),
+            When(() => screen.Value is CurrentBoardScreen.Lobby && Game is { Teams.Count: > 0 },
+                () => Footer(Class("tv-footer"), Div(Class("stage lobby-stage"), EachInPlace(() => Game?.Teams ?? [], t => t.Id, LobbyPodium)))),
+            When(() => screen.Value is not (CurrentBoardScreen.Connecting or CurrentBoardScreen.Lobby or CurrentBoardScreen.GameOver),
                 () => Footer(Class("tv-footer"), new Scoreboard { Game = new(() => Game), Changes = new(() => session.ScoreChanges.Value) })));
     }
 
     private static Element SoundPrompt(string style) => P(Class(style), "Click anywhere to turn on sound");
 
-    private static TvScreen ScreenFor(PhaseView? phase) => phase switch
+    private static CurrentBoardScreen ScreenFor(PhaseView? phase) => phase switch
     {
-        null => TvScreen.Connecting,
-        PhaseView.Lobby => TvScreen.Lobby,
-        PhaseView.FirstPickDraw => TvScreen.Draw,
-        PhaseView.Board or PhaseView.ClueSelected => TvScreen.Board,
-        PhaseView.DailyDoubleWager => TvScreen.DailyDouble,
-        PhaseView.FinalCategory or PhaseView.FinalWagering => TvScreen.FinalCategory,
-        PhaseView.FinalClue => TvScreen.FinalClue,
-        PhaseView.FinalJudging or PhaseView.FinalVerdict => TvScreen.FinalJudging,
-        PhaseView.GameOver => TvScreen.GameOver,
-        _ => TvScreen.Clue,
+        null => CurrentBoardScreen.Connecting,
+        PhaseView.Lobby => CurrentBoardScreen.Lobby,
+        PhaseView.FirstPickDraw => CurrentBoardScreen.Draw,
+        PhaseView.Board or PhaseView.ClueSelected => CurrentBoardScreen.Board,
+        PhaseView.DailyDoubleWager => CurrentBoardScreen.DailyDouble,
+        PhaseView.FinalCategory or PhaseView.FinalWagering => CurrentBoardScreen.FinalCategory,
+        PhaseView.FinalClue => CurrentBoardScreen.FinalClue,
+        PhaseView.FinalJudging or PhaseView.FinalVerdict => CurrentBoardScreen.FinalJudging,
+        PhaseView.GameOver => CurrentBoardScreen.GameOver,
+        _ => CurrentBoardScreen.Clue,
     };
 
-    private Node ScreenView(TvScreen shown) => shown switch
+    private Node ScreenView(CurrentBoardScreen shown) => shown switch
     {
-        TvScreen.Connecting => P(Class("tv-message muted"), "Connecting…"),
-        TvScreen.Lobby => LobbyScreen(),
-        TvScreen.Draw => new FirstPickReel { Game = new(() => Game), Spin = new(() => Game?.Step != session.FirstStep) }.Render(),
-        TvScreen.Board => BoardScreen(),
-        TvScreen.DailyDouble => DailyDoubleScreen(),
-        TvScreen.Clue => ClueScreen(),
-        TvScreen.FinalCategory => FinalCategoryScreen(),
-        TvScreen.FinalClue => FinalClueScreen(),
-        TvScreen.FinalJudging => FinalJudgingScreen(),
-        TvScreen.GameOver => GameOverScreen(),
+        CurrentBoardScreen.Connecting => P(Class("tv-message muted"), "Connecting…"),
+        CurrentBoardScreen.Lobby => LobbyScreen(),
+        CurrentBoardScreen.Draw => new FirstPickReel { Game = new(() => Game), Spin = new(() => Game?.Step != session.FirstStep) }.Render(),
+        CurrentBoardScreen.Board => BoardScreen(),
+        CurrentBoardScreen.DailyDouble => DailyDoubleScreen(),
+        CurrentBoardScreen.Clue => ClueScreen(),
+        CurrentBoardScreen.FinalCategory => FinalCategoryScreen(),
+        CurrentBoardScreen.FinalClue => FinalClueScreen(),
+        CurrentBoardScreen.FinalJudging => FinalJudgingScreen(),
+        CurrentBoardScreen.GameOver => GameOverScreen(),
         _ => throw new ArgumentOutOfRangeException(nameof(shown), shown, null),
     };
 
@@ -103,13 +105,16 @@ public sealed class BoardPage : Component
                     P(Class("label"), "Or go to"),
                     P(Class("join-url"), server.JoinAddress),
                     P(Class("label muted"), Text(() => "Board: " + (Game?.BoardTitle ?? ""))))),
-            Div(Class("tv-teams"), EachInPlace(() => Game?.Teams ?? [], t => t.Id, LobbyTeam)),
             P(Class("tv-unassigned"), Text(() => Unassigned)));
 
-    private static Element LobbyTeam(Func<TeamView> team) =>
-        Div(Classes(() => "tv-team", () => TeamColours.ClassOf(team().Colour)),
-            H3(Class("tv-team-name"), Text(() => team().Name)),
-            P(Class("tv-team-members"), Text(() => string.Join(" · ", team().Members.Select(m => m.Name)))));
+    private static Element LobbyPodium(Func<TeamView> team) =>
+        Div(Classes(() => "podium", () => TeamColours.ClassOf(team().Colour)),
+            Div(Class("podium-ledge")),
+            Div(Class("podium-front"),
+                P(Class("podium-team"), Text(() => team().Name)),
+                P(Class("podium-members"), Text(() => string.Join("\u00A0· ", team().Members.Select(m => m.Name)))),
+                Span(Class("podium-lamp"))),
+            Div(Class("podium-base")));
 
     private Element BoardScreen() =>
         Div(Class("tv-board"),
