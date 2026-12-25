@@ -74,7 +74,7 @@ By default, the server only listens on localhost. To let players connect over LA
 dotnet run -c Release --project Jeopardy.Server --launch-profile party
 ```
 
-Use `-c Release` for a real game - clients download ~0.4 MB instead of the ~4 MB for a Debug build, and the app runs slightly faster. To try out code changes on clients, the `lan` profile also listens on every network interface but keeps live reload: `dotnet watch --project Jeopardy.Server --no-hot-reload --launch-profile lan`.
+Use `-c Release` for a real game - the app runs slightly faster, and it's a [much smaller download](#download-size). To try out code changes on clients, the `lan` profile also listens on every network interface but keeps live reload: `dotnet watch --project Jeopardy.Server --no-hot-reload --launch-profile lan`.
 
 The board can be opened at localhost on the machine running the server, but the QR code and the address under it will display the LAN address of the host machine regardless of whether it's opened on localhost or over LAN so that a single machine can both host the server and show the board at the same time without directing players to localhost.
 
@@ -87,6 +87,19 @@ tools/lan.sh status
 ```
 
 For other operating systems or firewall setups, you'll need to manually allow traffic on port 5203 from the local network.
+
+### Browser download size
+
+What a browser downloads when it first opens a page:
+
+| Build   | Size                         |
+| ------- | ---------------------------- |
+| Release | ~0.55 MB                     |
+| Debug   | ~34 MB, mostly debug symbols |
+
+The board's client also downloads any [sounds](#sound) you've added, but the players and the host don't.
+
+Release builds compress the client's files ahead of time with gzip at its highest level. Brotli would make them smaller still (~0.41 MB), but browsers only accept brotli over HTTPS or from localhost, so normal players connecting over plain HTTP wouldn't benefit from it.
 
 ### Host password
 

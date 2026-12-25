@@ -22,13 +22,13 @@
     <Compile Include="..\boards\*.cs" LinkBase="Boards" />
   </ItemGroup>
 
-  <!-- Brotli copies of the client's files at the highest quality, which UsePrecompressedClientFiles serves. They are a
-       little over half the size of what response compression produces as it sends a file, and they decompress just as
-       fast. Debug builds skip this: compressing the unoptimised Debug wasm takes about 20 s, on every live reload. -->
+  <!-- Gzip copies of the client's files at the highest level, served with UsePrecompressedClientFiles. They are about
+       a third smaller than what response compression produces as it sends a file. Uses gzip instead of Brotli because browsers
+       only accept Brotli over HTTPS or from localhost, and players would be connected over plain HTTP and not benefit from it. -->
   <Target Name="CompressClient" AfterTargets="NetWasmUIPublishClient" Condition="'$(Configuration)' != 'Debug'">
     <ItemGroup>
       <_ClientFileToCompress Include="$(NetWasmUIClientDir)**\*.wasm;$(NetWasmUIClientDir)**\*.mjs;$(NetWasmUIClientDir)**\*.css;$(NetWasmUIClientDir)**\*.json;$(NetWasmUIClientDir)**\*.svg;$(NetWasmUIClientDir)**\*.type-symbols" />
     </ItemGroup>
-    <Exec Command="dotnet run --file &quot;$(MSBuildProjectDirectory)/../tools/BrotliCompress.cs&quot; -- @(_ClientFileToCompress->'&quot;%(FullPath)&quot;', ' ')" />
+    <Exec Command="dotnet run --file &quot;$(MSBuildProjectDirectory)/../tools/GzipCompress.cs&quot; -- @(_ClientFileToCompress->'&quot;%(FullPath)&quot;', ' ')" />
   </Target>
 </Project>

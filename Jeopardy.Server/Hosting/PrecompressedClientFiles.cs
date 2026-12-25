@@ -6,10 +6,10 @@ namespace Jeopardy.Server.Hosting;
 
 public static class PrecompressedClientFiles
 {
-    private const string BrotliSuffix = ".br";
+    private const string GzipSuffix = ".gz";
 
     /// <summary>
-    /// Serve the Brotli copy that the build wrote next to a client file to browsers that accept Brotli. 
+    /// Serve the gzip copy that the build wrote next to a client file to browsers that accept gzip. 
     /// Call before MapNetWasmUI, which serves the files themselves.
     /// </summary>
     public static void UsePrecompressedClientFiles(this WebApplication app, string clientPath = "client")
@@ -27,9 +27,9 @@ public static class PrecompressedClientFiles
 
         app.Use((context, next) =>
         {
-            if (AcceptsBrotli(context.Request) && files.GetFileInfo(context.Request.Path + BrotliSuffix).Exists)
+            if (AcceptsGzip(context.Request) && files.GetFileInfo(context.Request.Path + GzipSuffix).Exists)
             {
-                context.Request.Path += BrotliSuffix;
+                context.Request.Path += GzipSuffix;
             }
 
             return next(context);
@@ -39,32 +39,32 @@ public static class PrecompressedClientFiles
         app.UseStaticFiles(new StaticFileOptions
         {
             FileProvider = files,
-            ContentTypeProvider = new BrotliCopyContentTypes(contentTypes),
+            ContentTypeProvider = new GzipCopyContentTypes(contentTypes),
             OnPrepareResponse = context =>
             {
                 var headers = context.Context.Response.Headers;
-                headers.ContentEncoding = "br";
+                headers.ContentEncoding = "gzip";
                 headers.Vary = "Accept-Encoding";
                 headers.CacheControl = "no-cache";
             },
         });
     }
 
-    private static bool AcceptsBrotli(HttpRequest request) =>
+    private static bool AcceptsGzip(HttpRequest request) =>
         request.GetTypedHeaders().AcceptEncoding.Any(encoding =>
-            encoding.Value.Equals("br", StringComparison.OrdinalIgnoreCase) && encoding.Quality is not 0);
+            encoding.Value.Equals("gzip", StringComparison.OrdinalIgnoreCase) && encoding.Quality is not 0);
 
     /// <summary>
-    /// Content types of Brotli copies. 
+    /// Content types of gzip copies. 
     /// There's no type for any other file so static files pass the other client files on to MapNetWasmUI.
     /// </summary>
-    private sealed class BrotliCopyContentTypes(IContentTypeProvider original) : IContentTypeProvider
+    private sealed class GzipCopyContentTypes(IContentTypeProvider original) : IContentTypeProvider
     {
         public bool TryGetContentType(string subpath, [MaybeNullWhen(false)] out string contentType)
         {
             contentType = null;
-            return subpath.EndsWith(BrotliSuffix, StringComparison.Ordinal)
-                && original.TryGetContentType(subpath[..^BrotliSuffix.Length], out contentType);
+            return subpath.EndsWith(GzipSuffix, StringComparison.Ordinal)
+                && original.TryGetContentType(subpath[..^GzipSuffix.Length], out contentType);
         }
     }
 }
