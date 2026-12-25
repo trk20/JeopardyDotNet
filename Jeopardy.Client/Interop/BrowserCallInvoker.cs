@@ -53,19 +53,21 @@ public sealed class BrowserCallInvoker(string origin) : CallInvoker, IDisposable
 /// <summary>
 /// Duplex call on its own WebSocket. Both sides send frames with a kind byte, big-endian length, and a body.
 /// Headers come in the first metadata frame, and the second one has the trailers.
+/// When a call fails before it starts, the first frame has the trailers as well.
 /// </summary>
 internal sealed class WebSocketCall<TRequest, TResponse> : IClientStreamWriter<TRequest>, IAsyncStreamReader<TResponse>, IDisposable
 {
     private const byte MessageFrame = 0;
     private const byte MetadataFrame = 0x80;
     private const int FrameHeaderLength = 5;
+    private const string StatusKey = "grpc-status";
 
     private readonly Method<TRequest, TResponse> method;
     private readonly JSObject socket;
     private readonly JSSubscription[] subscriptions;
     private readonly TaskCompletionSource<Metadata> headers = new();
     private readonly Channel<TResponse> responses = Channel.CreateUnbounded<TResponse>();
-    private Metadata trailers = [];
+    private Metadata? trailers;
     private byte[] unread = [];
     private bool disposed;
 
@@ -88,11 +90,11 @@ internal sealed class WebSocketCall<TRequest, TResponse> : IClientStreamWriter<T
 
     public TResponse Current { get; private set; } = default!;
 
-    public Metadata GetTrailers() => trailers;
+    public Metadata GetTrailers() => trailers ?? [];
 
     public Status GetStatus() =>
-        int.TryParse(trailers.GetValue("grpc-status"), CultureInfo.InvariantCulture, out var code)
-            ? new Status((StatusCode)code, trailers.GetValue("grpc-message") ?? "")
+        int.TryParse(trailers?.GetValue(StatusKey), CultureInfo.InvariantCulture, out var code)
+            ? new Status((StatusCode)code, trailers?.GetValue("grpc-message") ?? "")
             : new Status(StatusCode.Unavailable, "The connection closed.");
 
     public Task WriteAsync(TRequest message)
@@ -111,9 +113,14 @@ internal sealed class WebSocketCall<TRequest, TResponse> : IClientStreamWriter<T
 
     public async Task<bool> MoveNext(CancellationToken cancellationToken)
     {
-        if (!await responses.Reader.WaitToReadAsync(cancellationToken) || !responses.Reader.TryRead(out var next)) return false;
-        Current = next;
-        return true;
+        if (await responses.Reader.WaitToReadAsync(cancellationToken) && responses.Reader.TryRead(out var next))
+        {
+            Current = next;
+            return true;
+        }
+
+        if (trailers is not null && GetStatus() is { StatusCode: not StatusCode.OK } error) throw new RpcException(error, trailers);
+        return false;
     }
 
     public void Dispose()
@@ -150,12 +157,16 @@ internal sealed class WebSocketCall<TRequest, TResponse> : IClientStreamWriter<T
         if (kind != MetadataFrame)
         {
             _ = responses.Writer.TryWrite(method.ResponseMarshaller.ContextualDeserializer(new BufferedDeserializationContext(body)));
+            return;
         }
-        else if (!headers.TrySetResult(ReadMetadata(body)))
-        {
-            trailers = ReadMetadata(body);
-            _ = responses.Writer.TryComplete();
-        }
+
+        var metadata = ReadMetadata(body);
+        var isFirst = headers.TrySetResult(metadata);
+        if (isFirst && metadata.GetValue(StatusKey) is null) return;
+
+        // The bridge sends an empty trailers frame after a call that failed before its headers were sent, so need to keep the first.
+        trailers ??= metadata;
+        _ = responses.Writer.TryComplete();
     }
 
     private void Closed()
